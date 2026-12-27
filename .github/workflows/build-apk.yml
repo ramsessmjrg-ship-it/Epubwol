@@ -320,4 +320,142 @@ jobs:
               class Arsip {
                 @JavascriptInterface
                 public String daftar() {
-                  org.json.JSONArray a = 
+                  org.json.JSONArray a = new org.json.JSONArray();
+                  java.io.File[] semua = getFilesDir().listFiles((d, n) -> n.endsWith(".html.txt"));
+                  if (semua != null) for (java.io.File f : semua) {
+                    try {
+                      java.util.List<String> baris = java.nio.file.Files.readAllLines(f.toPath());
+                      a.put(new org.json.JSONObject().put("url", baris.get(0)).put("judul", baris.size() > 1 ? baris.get(1) : baris.get(0)));
+                    } catch (Exception e) { }
+                  }
+                  return a.toString();
+                }
+
+                @JavascriptInterface
+                public void bagikan(String teks) {
+                  android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                  i.setType("text/plain");
+                  i.putExtra(android.content.Intent.EXTRA_TEXT, teks);
+                  runOnUiThread(() -> startActivity(android.content.Intent.createChooser(i, "Bagikan catatan")));
+                }
+                @JavascriptInterface
+                public boolean ada(String url) { return berkas(url).exists(); }
+
+                @JavascriptInterface
+                public void hapus(String url) { berkas(url).delete(); info(url).delete(); }
+
+                @JavascriptInterface
+                public boolean online() { return adaInternet(); }
+
+                @JavascriptInterface
+                public void buka(String url) { runOnUiThread(() -> bukaSimpanan(web[aktif], url)); }
+
+              @JavascriptInterface
+              public void simpan(String url, String html) {
+                if (!"wol.jw.org".equals(Uri.parse(url).getHost())) return;
+                try (java.io.FileOutputStream o = new java.io.FileOutputStream(berkas(url))) {
+                  o.write(html.getBytes("UTF-8"));
+                    java.util.regex.Matcher m = java.util.regex.Pattern.compile("<title>([^<]*)</title>").matcher(html);
+                    String judul = m.find() ? android.text.Html.fromHtml(m.group(1), 0).toString() : url;
+                    java.nio.file.Files.write(info(url).toPath(), (url.split("#")[0] + "\n" + judul).getBytes("UTF-8"));
+                } catch (java.io.IOException e) { }
+              }
+            }
+
+            boolean bukaSimpanan(WebView w, String url) {
+              try {
+                String html = new String(java.nio.file.Files.readAllBytes(berkas(url).toPath()), "UTF-8");
+                w.loadDataWithBaseURL(url, html, "text/html", "UTF-8", url);
+                Toast.makeText(this, "Versi tersimpan (offline)", Toast.LENGTH_SHORT).show();
+                return true;
+              } catch (java.io.IOException e) { return false; }
+            }
+
+
+            protected void onCreate(Bundle b) {
+              super.onCreate(b);
+              try (java.io.InputStream in = getAssets().open("tandai.js")) {
+                skrip = new java.util.Scanner(in, "UTF-8").useDelimiter("\\A").next();
+              } catch (java.io.IOException e) { throw new RuntimeException(e); }
+              LinearLayout root = new LinearLayout(this);
+              root.setOrientation(LinearLayout.VERTICAL);
+              root.setFitsSystemWindows(true);
+              FrameLayout isi = new FrameLayout(this);
+              LinearLayout menu = new LinearLayout(this);
+              for (int k = 0; k < 3; k++) {
+                final int n = k;
+                web[k] = new WebView(this);
+                WebSettings s = web[k].getSettings();
+                s.setJavaScriptEnabled(true);
+                s.setDomStorageEnabled(true);
+                s.setBuiltInZoomControls(true);
+                s.setDisplayZoomControls(false);
+                web[k].addJavascriptInterface(new Arsip(), "Arsip");
+                web[k].setWebChromeClient(new WebChromeClient());
+                web[k].setWebViewClient(new WebViewClient() {
+                  public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                    return !adaInternet() && bukaSimpanan(v, r.getUrl().toString());
+                  }
+                  public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                    if (r.isForMainFrame() && !bukaSimpanan(v, r.getUrl().toString()))
+                        v.loadDataWithBaseURL("https://wol.jw.org/offline-kosong", "<meta charset=utf-8><meta name=viewport content='width=device-width'><title>Offline</title><p style='padding:24px;font:18px sans-serif'>Tidak ada internet. Halaman ini belum disimpan. Buka menu Catatan, lalu Offline.</p>", "text/html", "UTF-8", null);
+                  }
+                  public void onPageFinished(WebView v, String url) {
+                    if ("wol.jw.org".equals(Uri.parse(url).getHost())) v.evaluateJavascript(skrip, null);
+                  }
+                });
+                isi.addView(web[k]);
+                tab[k] = new Button(this, null, android.R.attr.borderlessButtonStyle);
+                tab[k].setText(nama[k]);
+                tab[k].setAllCaps(false);
+                tab[k].setOnClickListener(v -> {
+                  if (n == aktif) web[n].loadUrl(alamat[n]);
+                  else pilih(n);
+                });
+                rapikan(tab[k], new int[]{R.drawable.ic_alkitab, R.drawable.ic_pustaka, R.drawable.ic_himpun}[k]);
+                menu.addView(tab[k], new LinearLayout.LayoutParams(0, -2, 1));
+              }
+              Button daftar = new Button(this, null, android.R.attr.borderlessButtonStyle);
+              daftar.setText("Catatan");
+              daftar.setAllCaps(false);
+              daftar.setOnClickListener(v -> web[aktif].evaluateJavascript("window.pustakaDaftar&&pustakaDaftar()", null));
+              rapikan(daftar, R.drawable.ic_catatan);
+              daftar.setTextColor(0xFF64748B);
+              daftar.setCompoundDrawableTintList(daftar.getTextColors());
+              menu.addView(daftar, new LinearLayout.LayoutParams(0, -2, 1));
+              root.addView(isi, new LinearLayout.LayoutParams(-1, 0, 1));
+              root.addView(menu);
+              setContentView(root);
+              pilih(0);
+            }
+
+            void rapikan(Button t, int ikon) {
+              t.setCompoundDrawablesWithIntrinsicBounds(0, ikon, 0, 0);
+              t.setTextSize(10);
+              t.setSingleLine(true);
+              t.setMinWidth(0);
+              t.setMinimumWidth(0);
+              int p = (int) (8 * getResources().getDisplayMetrics().density);
+              t.setPadding(0, p, 0, p);
+            }
+
+            void pilih(int n) {
+              aktif = n;
+              for (int k = 0; k < 3; k++) {
+                web[k].setVisibility(k == n ? View.VISIBLE : View.INVISIBLE);
+                tab[k].setTextColor(k == n ? 0xFF2C4373 : 0xFF64748B);
+                tab[k].setTypeface(null, k == n ? 1 : 0);
+                tab[k].setCompoundDrawableTintList(tab[k].getTextColors());
+              }
+              if (web[n].getUrl() == null && (adaInternet() || !bukaSimpanan(web[n], alamat[n]))) web[n].loadUrl(alamat[n]);
+            }
+
+            public void onBackPressed() {
+              if (web[aktif].canGoBack()) web[aktif].goBack();
+              else super.onBackPressed();
+            }
+          }
+          X
+      - run: gradle -p p assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: PustakaWOL-apk, path: p/app/build/outputs/apk/debug/app-debug.apk }
