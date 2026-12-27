@@ -57,28 +57,54 @@ jobs:
 
           public class MainActivity extends Activity {
             WebView app, web;
-            LinearLayout panel;
+            Button[] tab = new Button[3];
             ValueCallback<Uri[]> picker;
 
             protected void onCreate(Bundle b) {
               super.onCreate(b);
-              FrameLayout root = new FrameLayout(this);
+              LinearLayout root = new LinearLayout(this);
+              root.setOrientation(LinearLayout.VERTICAL);
               root.setFitsSystemWindows(true);
               app = make();
               web = make();
-              panel = new LinearLayout(this);
-              panel.setOrientation(LinearLayout.VERTICAL);
-              panel.setBackgroundColor(0xFFFFFFFF);
-              Button close = new Button(this);
-              close.setText("Kembali ke Pustaka");
-              close.setOnClickListener(v -> panel.setVisibility(View.GONE));
-              panel.addView(close);
-              panel.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
-              panel.setVisibility(View.GONE);
-              root.addView(app);
-              root.addView(panel);
+              FrameLayout isi = new FrameLayout(this);
+              isi.addView(app);
+              isi.addView(web);
+              web.setVisibility(View.INVISIBLE);
+              LinearLayout menu = new LinearLayout(this);
+              String[] nama = {"Publikasi", "Baca", "WOL"};
+              for (int k = 0; k < 3; k++) {
+                final int n = k;
+                Button t = new Button(this, null, android.R.attr.borderlessButtonStyle);
+                t.setText(nama[k]);
+                t.setAllCaps(false);
+                t.setOnClickListener(v -> pilih(n));
+                menu.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+                tab[k] = t;
+              }
+              root.addView(isi, new LinearLayout.LayoutParams(-1, 0, 1));
+              root.addView(menu);
               setContentView(root);
+              tandai(0);
               app.loadUrl("file:///android_asset/index.html");
+            }
+
+            void tandai(int n) {
+              for (int k = 0; k < 3; k++) {
+                tab[k].setTextColor(k == n ? 0xFF2C4373 : 0xFF64748B);
+                tab[k].setTypeface(null, k == n ? 1 : 0);
+              }
+            }
+
+            void pilih(int n) {
+              tandai(n);
+              web.setVisibility(n == 2 ? View.VISIBLE : View.INVISIBLE);
+              if (n == 2) {
+                if (web.getUrl() == null) web.loadUrl("https://wol.jw.org/id/wol/h/r25/lp-in");
+                return;
+              }
+              String m = n == 0 ? "library" : "reader";
+              app.evaluateJavascript("if(document.getElementById('view-" + m + "').classList.contains('hidden'))switchMode('" + m + "')", null);
             }
 
             WebView make() {
@@ -88,12 +114,15 @@ jobs:
               s.setDomStorageEnabled(true);
               s.setDatabaseEnabled(true);
               w.setWebViewClient(new WebViewClient() {
+                public void onPageFinished(WebView v, String url) {
+                  if (v == app) v.evaluateJavascript("var c=document.createElement('style');c.textContent='header nav{display:none!important}main{padding-bottom:0!important}#toast-container{bottom:12px!important}';document.head.appendChild(c)", null);
+                }
                 public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                   Uri u = r.getUrl();
                   String h = u.getHost();
                   if (v == app && h != null && (h.equals("jw.org") || h.endsWith(".jw.org"))) {
-                    panel.setVisibility(View.VISIBLE);
                     web.loadUrl(u.toString());
+                    pilih(2);
                     return true;
                   }
                   return false;
@@ -131,8 +160,8 @@ jobs:
             }
 
             public void onBackPressed() {
-              if (panel.getVisibility() == View.VISIBLE) {
-                if (web.canGoBack()) web.goBack(); else panel.setVisibility(View.GONE);
+              if (web.getVisibility() == View.VISIBLE) {
+                if (web.canGoBack()) web.goBack(); else pilih(0);
               } else if (app.canGoBack()) app.goBack();
               else super.onBackPressed();
             }
