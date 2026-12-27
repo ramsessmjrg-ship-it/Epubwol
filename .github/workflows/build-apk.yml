@@ -35,13 +35,13 @@ jobs:
             namespace 'id.pustaka'
             compileSdk 34
             signingConfigs { debug { storeFile file('../../pustaka.keystore'); storePassword 'android'; keyAlias 'pustaka'; keyPassword 'android' } }
-            defaultConfig { applicationId 'id.pustaka'; minSdk 29; targetSdk 34; versionCode 7; versionName '7.0' }
+            defaultConfig { applicationId 'id.pustaka'; minSdk 29; targetSdk 34; versionCode 8; versionName '8.0' }
           }
           X
           cat > p/app/src/main/AndroidManifest.xml <<'X'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <uses-permission android:name="android.permission.INTERNET"/>
-            <application android:label="Pustaka WOL" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+            <application android:label="Pustaka WOL" android:icon="@drawable/ic_app" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
               <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN"/>
@@ -70,6 +70,23 @@ jobs:
           cat > p/app/src/main/res/drawable/ic_catatan.xml <<'X'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
             <path android:pathData="M4,20l1,-5L16,4l4,4L9,19zM14,6l4,4" android:strokeColor="#000000" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+          </vector>
+          X
+          cat > p/app/src/main/res/drawable/ic_app.xml <<'X'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@drawable/ic_latar"/>
+            <foreground android:drawable="@drawable/ic_depan"/>
+          </adaptive-icon>
+          X
+          cat > p/app/src/main/res/drawable/ic_latar.xml <<'X'
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+            <solid android:color="#2C4373"/>
+          </shape>
+          X
+          cat > p/app/src/main/res/drawable/ic_depan.xml <<'X'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#FFFFFF" android:pathData="M28,36C36,32 46,33 52,39V76C46,71 36,70 28,73ZM80,36C72,32 62,33 56,39V76C62,71 72,70 80,73Z"/>
+            <path android:fillColor="#FBBF24" android:pathData="M64,34H72V55L68,51L64,55Z"/>
           </vector>
           X
           mkdir -p p/app/src/main/assets
@@ -331,4 +348,42 @@ jobs:
               daftar.setAllCaps(false);
               daftar.setOnClickListener(v -> web[aktif].evaluateJavascript("window.pustakaDaftar&&pustakaDaftar()", null));
               rapikan(daftar, R.drawable.ic_catatan);
-              daftar.setTextCo
+              daftar.setTextColor(0xFF64748B);
+              daftar.setCompoundDrawableTintList(daftar.getTextColors());
+              menu.addView(daftar, new LinearLayout.LayoutParams(0, -2, 1));
+              root.addView(isi, new LinearLayout.LayoutParams(-1, 0, 1));
+              root.addView(menu);
+              setContentView(root);
+              pilih(0);
+            }
+
+            void rapikan(Button t, int ikon) {
+              t.setCompoundDrawablesWithIntrinsicBounds(0, ikon, 0, 0);
+              t.setTextSize(11);
+              t.setSingleLine(true);
+              t.setMinWidth(0);
+              t.setMinimumWidth(0);
+              int p = (int) (8 * getResources().getDisplayMetrics().density);
+              t.setPadding(0, p, 0, p);
+            }
+
+            void pilih(int n) {
+              aktif = n;
+              for (int k = 0; k < 3; k++) {
+                web[k].setVisibility(k == n ? View.VISIBLE : View.INVISIBLE);
+                tab[k].setTextColor(k == n ? 0xFF2C4373 : 0xFF64748B);
+                tab[k].setTypeface(null, k == n ? 1 : 0);
+                tab[k].setCompoundDrawableTintList(tab[k].getTextColors());
+              }
+              if (web[n].getUrl() == null) web[n].loadUrl(alamat[n]);
+            }
+
+            public void onBackPressed() {
+              if (web[aktif].canGoBack()) web[aktif].goBack();
+              else super.onBackPressed();
+            }
+          }
+          X
+      - run: gradle -p p assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: PustakaWOL-apk, path: p/app/build/outputs/apk/debug/app-debug.apk }
