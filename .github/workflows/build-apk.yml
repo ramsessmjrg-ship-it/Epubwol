@@ -35,7 +35,7 @@ jobs:
             namespace 'id.pustaka'
             compileSdk 34
             signingConfigs { debug { storeFile file('../../pustaka.keystore'); storePassword 'android'; keyAlias 'pustaka'; keyPassword 'android' } }
-            defaultConfig { applicationId 'id.pustaka'; minSdk 29; targetSdk 34; versionCode 11; versionName '11.0' }
+            defaultConfig { applicationId 'id.pustaka'; minSdk 29; targetSdk 34; versionCode 12; versionName '12.0' }
           }
           X
           cat > p/app/src/main/AndroidManifest.xml <<'X'
@@ -206,8 +206,16 @@ jobs:
             b.append(ikon,el('span','flex:1',teks),el('span','opacity:.7',String(jumlah)));
             return b;
           }
+          const ingat=p=>localStorage.setItem('pustaka_posisi',JSON.stringify(p));
+          window.pustakaBuka=function(){
+            let p={};try{p=JSON.parse(localStorage.getItem('pustaka_posisi'))||{}}catch(e){}
+            if(p.v==='tulis'){saring=p.saring||saring;tulis(catatan().find(x=>x.id===p.id)||{id:p.id,judul:'',isi:'',semat:false,ruang:''})}
+            else if(p.v==='daftar'){saring=p.saring;tampilDaftar(p.judul)}
+            else window.pustakaDaftar();
+          };
+          window.pustakaTutup=function(){if(kotak.dataset.mode==='catatan')tutup()};
           window.pustakaDaftar=function(){
-            layar();
+            layar();ingat({v:'menu'});
             const semua=catatan();
             const hitung=(j,n)=>semua.filter(c=>cocok(c,j,n)).length;
             const ke=(j,n)=>()=>{saring={jenis:j,nilai:n||''};tampilDaftar(n||{semua:'Semua Catatan',semat:'Disematkan',arsip:'Arsip',sampah:'Sampah'}[j])};
@@ -233,7 +241,7 @@ jobs:
             kotak.append(kop,wadah,tbl(gelap()?'☀ Mode terang':'☾ Mode gelap',()=>{localStorage.setItem('pustaka_tema',gelap()?'terang':'gelap');window.pustakaDaftar()},'margin-top:20px'));
           };
           function tampilDaftar(judul){
-            layar();
+            layar();ingat({v:'daftar',saring,judul});
             const atas=el('div','display:flex;gap:10px;align-items:center');
             atas.append(tbl('☰',window.pustakaDaftar),el('div','flex:1;font-size:18px;font-weight:bold',judul),tbl('+',()=>tulis(),'background:#4f46e5;color:#fff;border:0'));
             const cari=el('input',KOLOM),daftar=el('div');
@@ -258,6 +266,7 @@ jobs:
           function tulis(c){
             layar();
             c=c||{id:String(Date.now()),judul:'',isi:'',semat:false,ruang:saring.jenis==='ruang'?saring.nilai:''};
+            ingat({v:'tulis',id:c.id,saring});
             const judul=el('input',KOLOM),isi=el('textarea',KOLOM+';height:40vh'),ruang=el('select',KOLOM);
             [''].concat(RUANG.map(r=>r[0])).forEach(n=>{const o=el('option','',n||'Tanpa ruang kerja');o.value=n;ruang.appendChild(o)});
             judul.placeholder='Judul';judul.value=c.judul;isi.placeholder='Isi catatan (pakai #tag)';isi.value=c.isi;ruang.value=c.ruang||'';
@@ -455,7 +464,7 @@ jobs:
               Button daftar = new Button(this, null, android.R.attr.borderlessButtonStyle);
               daftar.setText("Catatan");
               daftar.setAllCaps(false);
-              daftar.setOnClickListener(v -> web[aktif].evaluateJavascript("window.pustakaDaftar&&pustakaDaftar()", null));
+              daftar.setOnClickListener(v -> web[aktif].evaluateJavascript("window.pustakaBuka&&pustakaBuka()", null));
               rapikan(daftar, R.drawable.ic_catatan);
               daftar.setTextColor(0xFF64748B);
               daftar.setCompoundDrawableTintList(daftar.getTextColors());
@@ -477,6 +486,7 @@ jobs:
             }
 
             void pilih(int n) {
+              if (n != aktif) web[n].evaluateJavascript("window.pustakaTutup&&pustakaTutup()", null);
               aktif = n;
               for (int k = 0; k < 3; k++) {
                 web[k].setVisibility(k == n ? View.VISIBLE : View.INVISIBLE);
