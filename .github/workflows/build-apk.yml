@@ -1,4 +1,4 @@
-name: Build APK Pustaka
+name: Build APK Pustaka WOL
 on: [push, workflow_dispatch]
 jobs:
   build:
@@ -11,14 +11,7 @@ jobs:
         with: { gradle-version: '8.7' }
       - name: Susun proyek
         run: |
-          mkdir -p p/app/src/main/assets p/app/src/main/java/id/pustaka
-          cp Pustaka_EPUB_JW_WOL.html p/app/src/main/assets/index.html
-          cd p/app/src/main/assets
-          curl -fL https://cdn.tailwindcss.com/3.4.17 -o tailwind.js
-          curl -fL https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js -o jszip.js
-          curl -fL https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js -o lucide.js
-          sed -i -e 's#https://cdn.tailwindcss.com[^"]*#tailwind.js#' -e 's#https://cdnjs.cloudflare.com/ajax/libs/jszip/[^"]*#jszip.js#' -e 's#https://unpkg.com/lucide[^"]*#lucide.js#' -e '/fonts\.\(googleapis\|gstatic\)\.com/d' index.html
-          cd "$GITHUB_WORKSPACE"
+          mkdir -p p/app/src/main/java/id/pustaka
           cat > p/settings.gradle <<'X'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositories { google(); mavenCentral() } }
@@ -29,13 +22,13 @@ jobs:
           android {
             namespace 'id.pustaka'
             compileSdk 34
-            defaultConfig { applicationId 'id.pustaka'; minSdk 29; targetSdk 34; versionCode 1; versionName '1.0' }
+            defaultConfig { applicationId 'id.pustaka'; minSdk 29; targetSdk 34; versionCode 2; versionName '2.0' }
           }
           X
           cat > p/app/src/main/AndroidManifest.xml <<'X'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <uses-permission android:name="android.permission.INTERNET"/>
-            <application android:label="Pustaka EPUB" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+            <application android:label="Pustaka WOL" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
               <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN"/>
@@ -48,7 +41,6 @@ jobs:
           cat > p/app/src/main/java/id/pustaka/MainActivity.java <<'X'
           package id.pustaka;
           import android.app.*;
-          import android.content.Intent;
           import android.net.Uri;
           import android.os.*;
           import android.view.View;
@@ -56,117 +48,64 @@ jobs:
           import android.widget.*;
 
           public class MainActivity extends Activity {
-            WebView app, web;
+            final String[] nama = {"Alkitab", "Publikasi", "Perhimpunan"};
+            final String[] alamat = {
+              "https://wol.jw.org/id/wol/binav/r25/lp-in",
+              "https://wol.jw.org/id/wol/library/r25/lp-in",
+              "https://wol.jw.org/id/wol/meetings/r25/lp-in"
+            };
+            WebView[] web = new WebView[3];
             Button[] tab = new Button[3];
-            ValueCallback<Uri[]> picker;
+            int aktif = 0;
 
             protected void onCreate(Bundle b) {
               super.onCreate(b);
               LinearLayout root = new LinearLayout(this);
               root.setOrientation(LinearLayout.VERTICAL);
               root.setFitsSystemWindows(true);
-              app = make();
-              web = make();
               FrameLayout isi = new FrameLayout(this);
-              isi.addView(app);
-              isi.addView(web);
-              web.setVisibility(View.INVISIBLE);
               LinearLayout menu = new LinearLayout(this);
-              String[] nama = {"Publikasi", "Baca", "WOL"};
               for (int k = 0; k < 3; k++) {
                 final int n = k;
-                Button t = new Button(this, null, android.R.attr.borderlessButtonStyle);
-                t.setText(nama[k]);
-                t.setAllCaps(false);
-                t.setOnClickListener(v -> pilih(n));
-                menu.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-                tab[k] = t;
+                web[k] = new WebView(this);
+                WebSettings s = web[k].getSettings();
+                s.setJavaScriptEnabled(true);
+                s.setDomStorageEnabled(true);
+                s.setBuiltInZoomControls(true);
+                s.setDisplayZoomControls(false);
+                web[k].setWebViewClient(new WebViewClient());
+                isi.addView(web[k]);
+                tab[k] = new Button(this, null, android.R.attr.borderlessButtonStyle);
+                tab[k].setText(nama[k]);
+                tab[k].setAllCaps(false);
+                tab[k].setOnClickListener(v -> {
+                  if (n == aktif) web[n].loadUrl(alamat[n]);
+                  else pilih(n);
+                });
+                menu.addView(tab[k], new LinearLayout.LayoutParams(0, -2, 1));
               }
               root.addView(isi, new LinearLayout.LayoutParams(-1, 0, 1));
               root.addView(menu);
               setContentView(root);
-              tandai(0);
-              app.loadUrl("file:///android_asset/index.html");
-            }
-
-            void tandai(int n) {
-              for (int k = 0; k < 3; k++) {
-                tab[k].setTextColor(k == n ? 0xFF2C4373 : 0xFF64748B);
-                tab[k].setTypeface(null, k == n ? 1 : 0);
-              }
+              pilih(0);
             }
 
             void pilih(int n) {
-              tandai(n);
-              web.setVisibility(n == 2 ? View.VISIBLE : View.INVISIBLE);
-              if (n == 2) {
-                if (web.getUrl() == null) web.loadUrl("https://wol.jw.org/id/wol/h/r25/lp-in");
-                return;
+              aktif = n;
+              for (int k = 0; k < 3; k++) {
+                web[k].setVisibility(k == n ? View.VISIBLE : View.INVISIBLE);
+                tab[k].setTextColor(k == n ? 0xFF2C4373 : 0xFF64748B);
+                tab[k].setTypeface(null, k == n ? 1 : 0);
               }
-              String m = n == 0 ? "library" : "reader";
-              app.evaluateJavascript("if(document.getElementById('view-" + m + "').classList.contains('hidden'))switchMode('" + m + "')", null);
-            }
-
-            WebView make() {
-              WebView w = new WebView(this);
-              WebSettings s = w.getSettings();
-              s.setJavaScriptEnabled(true);
-              s.setDomStorageEnabled(true);
-              s.setDatabaseEnabled(true);
-              w.setWebViewClient(new WebViewClient() {
-                public void onPageFinished(WebView v, String url) {
-                  if (v == app) v.evaluateJavascript("var c=document.createElement('style');c.textContent='header nav{display:none!important}main{padding-bottom:0!important}#toast-container{bottom:12px!important}';document.head.appendChild(c)", null);
-                }
-                public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                  Uri u = r.getUrl();
-                  String h = u.getHost();
-                  if (v == app && h != null && (h.equals("jw.org") || h.endsWith(".jw.org"))) {
-                    web.loadUrl(u.toString());
-                    pilih(2);
-                    return true;
-                  }
-                  return false;
-                }
-              });
-              w.setWebChromeClient(new WebChromeClient() {
-                public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
-                  if (picker != null) picker.onReceiveValue(null);
-                  picker = cb;
-                  Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-                  i.addCategory(Intent.CATEGORY_OPENABLE);
-                  i.setType("*/*");
-                  startActivityForResult(i, 1);
-                  return true;
-                }
-              });
-              w.setDownloadListener((url, ua, cd, mime, len) -> {
-                if (!url.startsWith("https:")) return;
-                String name = URLUtil.guessFileName(url, cd, mime);
-                DownloadManager.Request q = new DownloadManager.Request(Uri.parse(url));
-                q.addRequestHeader("User-Agent", ua);
-                q.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                q.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
-                ((DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(q);
-                Toast.makeText(this, "Mengunduh " + name, Toast.LENGTH_LONG).show();
-              });
-              return w;
-            }
-
-            protected void onActivityResult(int req, int res, Intent data) {
-              if (req == 1 && picker != null) {
-                picker.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
-                picker = null;
-              }
+              if (web[n].getUrl() == null) web[n].loadUrl(alamat[n]);
             }
 
             public void onBackPressed() {
-              if (web.getVisibility() == View.VISIBLE) {
-                if (web.canGoBack()) web.goBack(); else pilih(0);
-              } else if (app.canGoBack()) app.goBack();
+              if (web[aktif].canGoBack()) web[aktif].goBack();
               else super.onBackPressed();
             }
           }
           X
       - run: gradle -p p assembleDebug
       - uses: actions/upload-artifact@v4
-        with: { name: PustakaEPUB-apk, path: p/app/build/outputs/apk/debug/app-debug.apk }
+        with: { name: PustakaWOL-apk, path: p/app/build/outputs/apk/debug/app-debug.apk }
