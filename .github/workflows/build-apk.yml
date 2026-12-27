@@ -55,8 +55,8 @@ jobs:
               applicationId 'id.pustaka'
               minSdk 29
               targetSdk 34
-              versionCode 19
-              versionName '19.0'
+              versionCode 20
+              versionName '20.0'
             }
           }
           EOF
@@ -91,6 +91,12 @@ jobs:
           cat > p/app/src/main/res/drawable/ic_himpun.xml <<'EOF'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
             <path android:pathData="M9,5.500a3,3 0,1 0,6 0a3,3 0,1 0,-6 0M7,13c0,-5 10,-5 10,0M3,13h18M6,13l2,8h8l2,-8" android:strokeColor="#000000" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+          </vector>
+          EOF
+
+          cat > p/app/src/main/res/drawable/ic_cari.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:pathData="M11,4a7,7 0,1 0,0 14a7,7 0,1 0,0-14M16.5,16.5L21,21" android:strokeColor="#000000" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
           </vector>
           EOF
 
@@ -141,6 +147,17 @@ jobs:
                 display: block !important;
                 visibility: visible !important;
               }
+              mark.pustaka-cari-sorot {
+                background: #fde047 !important;
+                color: #0f172a !important;
+                padding: 0 2px;
+                border-radius: 3px;
+              }
+              mark.pustaka-cari-aktif {
+                background: #fb923c !important;
+                color: #0f172a !important;
+                outline: 2px solid #2c4373;
+              }
             `;
             (document.head||document.documentElement).appendChild(s);
           };
@@ -155,12 +172,95 @@ jobs:
           const TOMBOL='min-height:44px;min-width:44px;padding:0 12px;border:1px solid #c6d0df;border-radius:10px;background:#fff;color:#1e293b;font-size:14px';
           const kotak=el('div','position:fixed;left:8px;right:8px;bottom:8px;max-height:70vh;overflow:auto;z-index:2147483647;background:#f4f6fa;border:1px solid #9aa8bd;border-radius:14px;padding:10px;display:none;color:#1e293b;font:14px sans-serif');
           kotak.id='pustaka-kotak';const kotakAsal=kotak.style.cssText;document.body.appendChild(kotak);
-          const tutup=()=>{kotak.dataset.mode='';kotak.style.display='none';kotak.textContent=''};
+
+          let hasilCari=[],indeksCari=-1;
+          function bersihkanSorotCari(){
+            document.querySelectorAll('mark.pustaka-cari-sorot').forEach(m=>{
+              const p=m.parentNode;
+              while(m.firstChild)p.insertBefore(m.firstChild,m);
+              m.remove();
+              if(p)p.normalize();
+            });
+            hasilCari=[];
+            indeksCari=-1;
+          }
+          const tutup=()=>{bersihkanSorotCari();kotak.dataset.mode='';kotak.style.display='none';kotak.textContent=''};
           const buka=()=>{kotak.style.cssText=kotakAsal;kotak.textContent='';kotak.style.display='block'};
+
           function simpulTeks(){
             const w=document.createTreeWalker(akar(),NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('script,style,#pustaka-kotak,#pustaka-awan,#pustaka-gaya-btn')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
             const a=[];while(w.nextNode())a.push(w.currentNode);return a;
           }
+
+          window.pustakaCari=function(){
+            bersihkanWol();
+            buka();
+            kotak.dataset.mode='cari';
+            const barisAtas=el('div','display:flex;gap:6px;align-items:center');
+            const inp=el('input','flex:1;min-height:42px;padding:0 12px;border:1px solid #c6d0df;border-radius:10px;background:#fff;color:#1e293b;font-size:15px');
+            inp.type='search';
+            inp.placeholder='Cari di halaman ini...';
+            const info=el('span','font-size:12px;color:#5b6b82;min-width:44px;text-align:center','0/0');
+
+            const perbaruiAktif=()=>{
+              hasilCari.forEach((m,idx)=>m.classList.toggle('pustaka-cari-aktif',idx===indeksCari));
+              if(!hasilCari.length){info.textContent='0/0';return}
+              info.textContent=(indeksCari+1)+'/'+hasilCari.length;
+              hasilCari[indeksCari].scrollIntoView({behavior:'smooth',block:'center'});
+            };
+
+            const jalankanCari=()=>{
+              bersihkanSorotCari();
+              const q=inp.value.trim();
+              if(!q){info.textContent='0/0';return}
+              const qLower=q.toLowerCase();
+              const nodes=simpulTeks();
+              for(const node of nodes){
+                let teks=node.data;
+                let idx=teks.toLowerCase().indexOf(qLower);
+                let curNode=node;
+                while(idx>=0&&curNode){
+                  const matchNode=curNode.splitText(idx);
+                  const afterNode=matchNode.splitText(q.length);
+                  const mk=document.createElement('mark');
+                  mk.className='pustaka-cari-sorot';
+                  matchNode.parentNode.insertBefore(mk,matchNode);
+                  mk.appendChild(matchNode);
+                  hasilCari.push(mk);
+                  teks=afterNode.data;
+                  curNode=afterNode;
+                  idx=teks.toLowerCase().indexOf(qLower);
+                }
+              }
+              indeksCari=hasilCari.length?0:-1;
+              perbaruiAktif();
+            };
+
+            inp.oninput=jalankanCari;
+            inp.onkeydown=e=>{
+              if(e.key==='Enter'){
+                e.preventDefault();
+                if(!hasilCari.length)jalankanCari();
+                else{indeksCari=(indeksCari+1)%hasilCari.length;perbaruiAktif()}
+              }
+            };
+
+            const prevBtn=el('button',TOMBOL,'↑',()=>{
+              if(!hasilCari.length)return;
+              indeksCari=(indeksCari-1+hasilCari.length)%hasilCari.length;
+              perbaruiAktif();
+            });
+            const nextBtn=el('button',TOMBOL,'↓',()=>{
+              if(!hasilCari.length)return;
+              indeksCari=(indeksCari+1)%hasilCari.length;
+              perbaruiAktif();
+            });
+            const closeBtn=el('button',TOMBOL,'✕',tutup);
+            barisAtas.append(inp,info,prevBtn,nextBtn,closeBtn);
+            kotak.append(barisAtas);
+            setTimeout(()=>inp.focus(),50);
+          };
+
           function warnai(t){
             const n=simpulTeks(),semua=n.map(x=>x.data).join('');
             let a=t.awal;
@@ -218,7 +318,7 @@ jobs:
           document.addEventListener('selectionchange',()=>{
             clearTimeout(jeda);
             jeda=setTimeout(()=>{
-              if(kotak.style.display!=='none'&&(kotak.dataset.mode==='catatan'||kotak.dataset.mode==='gaya'||/TEXTAREA|INPUT/.test(document.activeElement.tagName)&&kotak.contains(document.activeElement)))return;
+              if(kotak.style.display!=='none'&&(kotak.dataset.mode==='catatan'||kotak.dataset.mode==='gaya'||kotak.dataset.mode==='cari'||/TEXTAREA|INPUT/.test(document.activeElement.tagName)&&kotak.contains(document.activeElement)))return;
               const p=ambil();
               if(!p){if(kotak.dataset.mode==='warna'){tutup();kotak.dataset.mode=''}return}
               pilihan=p;buka();kotak.dataset.mode='warna';
@@ -459,6 +559,7 @@ jobs:
               Arsip.hapus(location.href);catatDaftar(false);gambar();return;
             }
             if((akar().innerText||'').trim().length<200){alert('Tunggu halaman tampil penuh dulu.');return}
+            bersihkanSorotCari();
             const c=document.documentElement.cloneNode(true);
             c.querySelectorAll('script,noscript,#pustaka-kotak,#pustaka-awan,#pustaka-gaya-btn,#pustaka-gaya,#pustaka-bersih-wol').forEach(x=>x.remove());
             c.querySelectorAll('mark[data-pustaka]').forEach(m=>{while(m.firstChild)m.parentNode.insertBefore(m.firstChild,m);m.remove()});
@@ -498,6 +599,7 @@ jobs:
             Button[] tab = new Button[3];
             TextView statusMuat;
             int aktif = 0;
+            Button cariBtn;
             Button catatanBtn;
             boolean diCatatan;
             String skrip = "";
@@ -573,6 +675,12 @@ jobs:
               } catch (java.io.IOException e) { return false; }
             }
 
+            void setWarnaMenu(Button btn, boolean aktifWarna) {
+              btn.setTextColor(aktifWarna ? 0xFF2C4373 : 0xFF5B6B82);
+              btn.setTypeface(null, aktifWarna ? 1 : 0);
+              btn.setCompoundDrawableTintList(btn.getTextColors());
+            }
+
             protected void onCreate(Bundle b) {
               super.onCreate(b);
               try (java.io.InputStream in = getAssets().open("tandai.js")) {
@@ -632,6 +740,25 @@ jobs:
                 rapikan(tab[k], new int[]{R.drawable.ic_alkitab, R.drawable.ic_pustaka, R.drawable.ic_himpun}[k]);
                 menu.addView(tab[k], new LinearLayout.LayoutParams(0, -2, 1));
               }
+
+              cariBtn = new Button(this, null, android.R.attr.borderlessButtonStyle);
+              cariBtn.setText("Cari");
+              cariBtn.setAllCaps(false);
+              cariBtn.setOnClickListener(v -> {
+                if (diCatatan) {
+                  diCatatan = false;
+                  setWarnaMenu(catatanBtn, false);
+                  web[aktif].evaluateJavascript("window.pustakaTutup&&pustakaTutup()", null);
+                }
+                web[aktif].setVisibility(View.VISIBLE);
+                statusMuat.setVisibility(View.GONE);
+                setWarnaMenu(cariBtn, true);
+                web[aktif].evaluateJavascript("window.pustakaCari&&pustakaCari()", null);
+              });
+              rapikan(cariBtn, R.drawable.ic_cari);
+              setWarnaMenu(cariBtn, false);
+              menu.addView(cariBtn, new LinearLayout.LayoutParams(0, -2, 1));
+
               Button daftar = new Button(this, null, android.R.attr.borderlessButtonStyle);
               daftar.setText("Catatan");
               daftar.setAllCaps(false);
@@ -639,16 +766,15 @@ jobs:
               daftar.setOnClickListener(v -> {
                 diCatatan = true;
                 statusMuat.setVisibility(View.GONE);
-                for (Button t : tab) { t.setTextColor(0xFF5B6B82); t.setCompoundDrawableTintList(t.getTextColors()); t.setTypeface(null, 0); }
-                daftar.setTextColor(0xFF2C4373);
-                daftar.setTypeface(null, 1);
-                daftar.setCompoundDrawableTintList(daftar.getTextColors());
+                setWarnaMenu(cariBtn, false);
+                for (int k = 0; k < 3; k++) setWarnaMenu(tab[k], false);
+                setWarnaMenu(daftar, true);
                 web[aktif].evaluateJavascript("window.pustakaBuka&&pustakaBuka()", null);
               });
               rapikan(daftar, R.drawable.ic_catatan);
-              daftar.setTextColor(0xFF5B6B82);
-              daftar.setCompoundDrawableTintList(daftar.getTextColors());
+              setWarnaMenu(daftar, false);
               menu.addView(daftar, new LinearLayout.LayoutParams(0, -2, 1));
+
               root.addView(isi, new LinearLayout.LayoutParams(-1, 0, 1));
               root.addView(menu);
               setContentView(root);
@@ -668,16 +794,13 @@ jobs:
             void pilih(int n) {
               boolean tutupCatatan = diCatatan || n != aktif;
               diCatatan = false;
-              catatanBtn.setTextColor(0xFF5B6B82);
-              catatanBtn.setTypeface(null, 0);
-              catatanBtn.setCompoundDrawableTintList(catatanBtn.getTextColors());
+              setWarnaMenu(catatanBtn, false);
+              setWarnaMenu(cariBtn, false);
               if (tutupCatatan) web[aktif].evaluateJavascript("window.pustakaTutup&&pustakaTutup()", null);
               aktif = n;
               for (int k = 0; k < 3; k++) {
                 web[k].setVisibility(k == n ? View.VISIBLE : View.INVISIBLE);
-                tab[k].setTextColor(k == n ? 0xFF2C4373 : 0xFF5B6B82);
-                tab[k].setTypeface(null, k == n ? 1 : 0);
-                tab[k].setCompoundDrawableTintList(tab[k].getTextColors());
+                setWarnaMenu(tab[k], k == n);
               }
               if (web[n].getUrl() == null && (adaInternet() || !bukaSimpanan(web[n], alamat[n]))) web[n].loadUrl(alamat[n]);
             }
