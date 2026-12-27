@@ -18,28 +18,50 @@ jobs:
             git config user.name github-actions
             git config user.email github-actions@github.com
             git add pustaka.keystore
-            git commit -m "Tambah kunci tanda tangan"
+            git commit -m "Tambah kunci tanda tangan" || true
             git pull --rebase origin HEAD || true
-            git push
+            git push || true
           fi
       - name: Susun proyek
         run: |
-          mkdir -p p/app/src/main/java/id/pustaka
-          cat > p/settings.gradle <<'X'
+          rm -rf p
+          mkdir -p p/app/src/main/java/id/pustaka p/app/src/main/res/drawable p/app/src/main/assets
+
+          cat > p/settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositories { google(); mavenCentral() } }
           include ':app'
-          X
-          cat > p/app/build.gradle <<'X'
+          EOF
+
+          cat > p/app/build.gradle <<'EOF'
           plugins { id 'com.android.application' version '8.5.2' }
           android {
             namespace 'id.pustaka'
             compileSdk 34
-            signingConfigs { debug { storeFile file('../../pustaka.keystore'); storePassword 'android'; keyAlias 'pustaka'; keyPassword 'android' } }
-            defaultConfig { applicationId 'id.pustaka'; minSdk 29; targetSdk 34; versionCode 16; versionName '16.0' }
+            signingConfigs {
+              debug {
+                storeFile file('../../pustaka.keystore')
+                storePassword 'android'
+                keyAlias 'pustaka'
+                keyPassword 'android'
+              }
+            }
+            buildTypes {
+              debug {
+                signingConfig signingConfigs.debug
+              }
+            }
+            defaultConfig {
+              applicationId 'id.pustaka'
+              minSdk 29
+              targetSdk 34
+              versionCode 18
+              versionName '18.0'
+            }
           }
-          X
-          cat > p/app/src/main/AndroidManifest.xml <<'X'
+          EOF
+
+          cat > p/app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <uses-permission android:name="android.permission.INTERNET"/>
             <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
@@ -52,62 +74,65 @@ jobs:
               </activity>
             </application>
           </manifest>
-          X
-          mkdir -p p/app/src/main/res/drawable
-          cat > p/app/src/main/res/drawable/ic_alkitab.xml <<'X'
+          EOF
+
+          cat > p/app/src/main/res/drawable/ic_alkitab.xml <<'EOF'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
             <path android:pathData="M12,6C9,4 5,4 2,5.500V19c3,-1.500 7,-1.500 10,0.500c3,-2 7,-2 10,-0.500V5.500C19,4 15,4 12,6V19.500" android:strokeColor="#000000" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
           </vector>
-          X
-          cat > p/app/src/main/res/drawable/ic_pustaka.xml <<'X'
+          EOF
+
+          cat > p/app/src/main/res/drawable/ic_pustaka.xml <<'EOF'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
             <path android:pathData="M4,4h4v16H4zM10,4h4v16h-4zM16,5l3.500,-1l3,15.500l-3.500,0.700z" android:strokeColor="#000000" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
           </vector>
-          X
-          cat > p/app/src/main/res/drawable/ic_himpun.xml <<'X'
+          EOF
+
+          cat > p/app/src/main/res/drawable/ic_himpun.xml <<'EOF'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
             <path android:pathData="M9,5.500a3,3 0,1 0,6 0a3,3 0,1 0,-6 0M7,13c0,-5 10,-5 10,0M3,13h18M6,13l2,8h8l2,-8" android:strokeColor="#000000" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
           </vector>
-          X
-          cat > p/app/src/main/res/drawable/ic_catatan.xml <<'X'
+          EOF
+
+          cat > p/app/src/main/res/drawable/ic_catatan.xml <<'EOF'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
             <path android:pathData="M4,20l1,-5L16,4l4,4L9,19zM14,6l4,4" android:strokeColor="#000000" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
           </vector>
-          X
-          cat > p/app/src/main/res/drawable/ic_app.xml <<'X'
+          EOF
+
+          cat > p/app/src/main/res/drawable/ic_app.xml <<'EOF'
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
             <background android:drawable="@drawable/ic_latar"/>
             <foreground android:drawable="@drawable/ic_depan"/>
           </adaptive-icon>
-          X
-          cat > p/app/src/main/res/drawable/ic_latar.xml <<'X'
+          EOF
+
+          cat > p/app/src/main/res/drawable/ic_latar.xml <<'EOF'
           <shape xmlns:android="http://schemas.android.com/apk/res/android">
             <solid android:color="#2C4373"/>
           </shape>
-          X
-          cat > p/app/src/main/res/drawable/ic_depan.xml <<'X'
+          EOF
+
+          cat > p/app/src/main/res/drawable/ic_depan.xml <<'EOF'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
             <path android:fillColor="#FFFFFF" android:pathData="M28,36C36,32 46,33 52,39V76C46,71 36,70 28,73ZM80,36C72,32 62,33 56,39V76C62,71 72,70 80,73Z"/>
             <path android:fillColor="#FBBF24" android:pathData="M64,34H72V55L68,51L64,55Z"/>
           </vector>
-          X
-          mkdir -p p/app/src/main/assets
-          cat > p/app/src/main/assets/tandai.js <<'X'
+          EOF
+
+          cat > p/app/src/main/assets/tandai.js <<'EOF'
           (function(){
           if(window.pustakaDaftar)return;
 
-          /* Sembunyikan header & bilah navigasi/audio bawaan WOL */
           const bersihkanWol=()=>{
             if(document.getElementById('pustaka-bersih-wol'))return;
             const s=document.createElement('style');
             s.id='pustaka-bersih-wol';
             s.textContent=`
-              header, nav, .header, .siteHeader, .navBar, .subNav, .pubNav,
-              .docNav, .audioBar, .mediaPlayer, .player, #header, #topBar,
-              [class*="header" i], [class*="navBar" i], [class*="audio" i], [class*="player" i] {
+              header, nav, #header, #topBar, .siteHeader, .pubNav, .docNav, .audioBar, .mediaPlayer {
                 display: none !important;
               }
-              #content, #main, main, #article, .content {
+              #content, #main, main, #article {
                 margin-top: 0 !important;
                 padding-top: 8px !important;
               }
@@ -206,7 +231,6 @@ jobs:
             if(t){kotak.dataset.mode='';editor(t)}
           },true);
 
-          /* === PENGATURAN GAYA BACA & TEMA === */
           const GAYA_KEY='pustaka_gaya';
           const bacaGaya=()=>{try{return Object.assign({tema:'asli',font:'asli',ukuran:100,latar:'#f7f1e3',teks:'#34291e'},JSON.parse(localStorage.getItem(GAYA_KEY))||{})}catch(e){return{tema:'asli',font:'asli',ukuran:100,latar:'#f7f1e3',teks:'#34291e'}}};
           const simpanGaya=g=>{try{localStorage.setItem(GAYA_KEY,JSON.stringify(g))}catch(e){}terapkanGaya()};
@@ -447,8 +471,9 @@ jobs:
           },true);
           terapkanGaya();gambar();pasang();setInterval(()=>{pasang();gambar();terapkanGaya()},1500);
           })();
-          X
-          cat > p/app/src/main/java/id/pustaka/MainActivity.java <<'X'
+          EOF
+
+          cat > p/app/src/main/java/id/pustaka/MainActivity.java <<'EOF'
           package id.pustaka;
           import android.app.*;
           import android.net.Uri;
@@ -466,6 +491,7 @@ jobs:
             };
             WebView[] web = new WebView[3];
             Button[] tab = new Button[3];
+            TextView statusMuat;
             int aktif = 0;
             Button catatanBtn;
             boolean diCatatan;
@@ -551,11 +577,20 @@ jobs:
               root.setOrientation(LinearLayout.VERTICAL);
               root.setFitsSystemWindows(true);
               FrameLayout isi = new FrameLayout(this);
+              statusMuat = new TextView(this);
+              statusMuat.setText("Memuat halaman...");
+              statusMuat.setTextColor(0xFF5B6B82);
+              statusMuat.setTextSize(15);
+              statusMuat.setGravity(android.view.Gravity.CENTER);
+              statusMuat.setBackgroundColor(0xFFFFFFFF);
+              isi.addView(statusMuat, new FrameLayout.LayoutParams(-1, -1));
+
               LinearLayout menu = new LinearLayout(this);
               menu.setBackgroundColor(0xFFF4F6FA);
               for (int k = 0; k < 3; k++) {
                 final int n = k;
                 web[k] = new WebView(this);
+                web[k].setBackgroundColor(0xFFFFFFFF);
                 WebSettings s = web[k].getSettings();
                 s.setJavaScriptEnabled(true);
                 s.setDomStorageEnabled(true);
@@ -564,18 +599,24 @@ jobs:
                 web[k].addJavascriptInterface(new Arsip(), "Arsip");
                 web[k].setWebChromeClient(new WebChromeClient());
                 web[k].setWebViewClient(new WebViewClient() {
+                  public void onPageStarted(WebView v, String url, android.graphics.Bitmap favicon) {
+                    if (n == aktif) statusMuat.setVisibility(View.VISIBLE);
+                  }
                   public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                     return !adaInternet() && bukaSimpanan(v, r.getUrl().toString());
                   }
                   public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
-                    if (r.isForMainFrame() && !bukaSimpanan(v, r.getUrl().toString()))
-                      v.loadDataWithBaseURL("https://wol.jw.org/offline-kosong", "<meta charset=utf-8><meta name=viewport content='width=device-width'><title>Offline</title><p style='padding:24px;font:18px sans-serif'>Tidak ada internet. Halaman ini belum disimpan. Buka menu Catatan, lalu Offline.</p>", "text/html", "UTF-8", null);
+                    if (r.isForMainFrame() && !bukaSimpanan(v, r.getUrl().toString())) {
+                      statusMuat.setVisibility(View.GONE);
+                      v.loadDataWithBaseURL("https://wol.jw.org/offline-kosong", "<meta charset=utf-8><meta name=viewport content='width=device-width'><title>Offline</title><p style='padding:24px;font:18px sans-serif'>Halaman gagal dimuat atau belum disimpan offline. Buka menu Catatan, lalu Offline.</p>", "text/html", "UTF-8", null);
+                    }
                   }
                   public void onPageFinished(WebView v, String url) {
+                    if (n == aktif) statusMuat.setVisibility(View.GONE);
                     if ("wol.jw.org".equals(Uri.parse(url).getHost())) v.evaluateJavascript(skrip, null);
                   }
                 });
-                isi.addView(web[k]);
+                isi.addView(web[k], new FrameLayout.LayoutParams(-1, -1));
                 tab[k] = new Button(this, null, android.R.attr.borderlessButtonStyle);
                 tab[k].setText(nama[k]);
                 tab[k].setAllCaps(false);
@@ -592,6 +633,7 @@ jobs:
               catatanBtn = daftar;
               daftar.setOnClickListener(v -> {
                 diCatatan = true;
+                statusMuat.setVisibility(View.GONE);
                 for (Button t : tab) { t.setTextColor(0xFF5B6B82); t.setCompoundDrawableTintList(t.getTextColors()); t.setTypeface(null, 0); }
                 daftar.setTextColor(0xFF2C4373);
                 daftar.setTypeface(null, 1);
@@ -641,7 +683,12 @@ jobs:
               else super.onBackPressed();
             }
           }
-          X
-      - run: gradle -p p assembleDebug
+          EOF
+      - name: Build Debug APK
+        run: gradle -p p assembleDebug --stacktrace
+      - name: Verifikasi hasil APK
+        run: ls -lh p/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
-        with: { name: PustakaWOL-apk, path: p/app/build/outputs/apk/debug/app-debug.apk }
+        with:
+          name: PustakaWOL-apk
+          path: p/app/build/outputs/apk/debug/app-debug.apk
