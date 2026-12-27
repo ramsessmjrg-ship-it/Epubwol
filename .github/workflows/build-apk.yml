@@ -35,7 +35,7 @@ jobs:
             namespace 'id.pustaka'
             compileSdk 34
             signingConfigs { debug { storeFile file('../../pustaka.keystore'); storePassword 'android'; keyAlias 'pustaka'; keyPassword 'android' } }
-            defaultConfig { applicationId 'id.pustaka'; minSdk 29; targetSdk 34; versionCode 9; versionName '9.0' }
+            defaultConfig { applicationId 'id.pustaka'; minSdk 29; targetSdk 34; versionCode 10; versionName '10.0' }
           }
           X
           cat > p/app/src/main/AndroidManifest.xml <<'X'
@@ -88,11 +88,6 @@ jobs:
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
             <path android:fillColor="#FFFFFF" android:pathData="M28,36C36,32 46,33 52,39V76C46,71 36,70 28,73ZM80,36C72,32 62,33 56,39V76C62,71 72,70 80,73Z"/>
             <path android:fillColor="#FBBF24" android:pathData="M64,34H72V55L68,51L64,55Z"/>
-          </vector>
-          X
-          cat > p/app/src/main/res/drawable/ic_offline.xml <<'X'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-            <path android:pathData="M7,18h10a4,4 0,0 0,0.5 -8a6,6 0,0 0,-11.5 -1A4.5,4.5 0,0 0,7 18z" android:strokeColor="#000000" android:strokeWidth="1.6" android:fillColor="#00000000"/>
           </vector>
           X
           mkdir -p p/app/src/main/assets
@@ -194,27 +189,54 @@ jobs:
           const KOLOM='width:100%;box-sizing:border-box;font-size:16px;padding:10px;margin-top:8px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#1e293b';
           function tulis(c){
             buka();kotak.dataset.mode='catatan';
-            const judul=el('input',KOLOM),isi=el('textarea',KOLOM+';height:35vh');
-            judul.placeholder='Judul';judul.value=c?c.judul:'';
-            isi.placeholder='Isi catatan';isi.value=c?c.isi:'';
-            const b=el('div','display:flex;gap:8px;margin-top:8px');
-            b.appendChild(el('button',TOMBOL,'Simpan',()=>{
-              if(!judul.value.trim()&&!isi.value.trim()){window.pustakaDaftar();return}
-              const baru={id:c?c.id:String(Date.now()),judul:judul.value.trim()||'Tanpa judul',isi:isi.value};
-              if(simpanCat(catatan().filter(x=>x.id!==baru.id).concat(baru)))window.pustakaDaftar();
-            }));
-            if(c)b.appendChild(el('button',TOMBOL,'Hapus',()=>{if(confirm('Hapus catatan ini?')&&simpanCat(catatan().filter(x=>x.id!==c.id)))window.pustakaDaftar()}));
-            b.appendChild(el('button',TOMBOL,'Batal',()=>window.pustakaDaftar()));
-            kotak.append(judul,isi,b);
+            c=c||{id:String(Date.now()),judul:'',isi:'',semat:false};
+            const judul=el('input',KOLOM),isi=el('textarea',KOLOM+';height:35vh'),status=el('div','font-size:12px;color:#64748b;margin-top:4px','Tersimpan otomatis');
+            judul.placeholder='Judul';judul.value=c.judul;
+            isi.placeholder='Isi catatan';isi.value=c.isi;
+            const simpanIni=()=>{
+              c.judul=judul.value;c.isi=isi.value;c.waktu=Date.now();
+              const lain=catatan().filter(x=>x.id!==c.id);
+              simpanCat(c.judul.trim()||c.isi.trim()?lain.concat(c):lain);
+            };
+            judul.oninput=isi.oninput=simpanIni;
+            const b=el('div','display:flex;flex-wrap:wrap;gap:8px;margin-top:8px');
+            const semat=el('button',TOMBOL,c.semat?'Lepas sematan':'Sematkan',()=>{c.semat=!c.semat;simpanIni();semat.textContent=c.semat?'Lepas sematan':'Sematkan'});
+            b.append(
+              el('button',TOMBOL,'Selesai',()=>window.pustakaDaftar()),semat,
+              el('button',TOMBOL,'Bagikan',()=>Arsip.bagikan((judul.value+'\n\n'+isi.value).trim())),
+              el('button',TOMBOL,'Hapus',()=>{if(confirm('Hapus catatan ini?')&&simpanCat(catatan().filter(x=>x.id!==c.id)))window.pustakaDaftar()}));
+            kotak.append(judul,isi,status,b);
           }
+          let lipatOffline=true;
+          const KARTU='background:#fff;border-radius:8px;padding:12px;margin-top:8px';
           window.pustakaDaftar=function(){
             buka();kotak.dataset.mode='catatan';
             const b=el('div','display:flex;gap:8px;justify-content:space-between');
-            b.append(el('button',TOMBOL,'+ Catatan baru',()=>tulis()),el('button',TOMBOL,'Tutup',()=>{kotak.dataset.mode='';tutup()}));
-            kotak.appendChild(b);
-            const d=catatan().reverse();
-            if(!d.length)kotak.appendChild(el('p','','Belum ada catatan.'));
-            d.forEach(c=>kotak.appendChild(el('div','background:#fff;border-radius:8px;padding:12px;margin-top:8px;font-weight:bold',c.judul,()=>tulis(c))));
+            b.append(el('button',TOMBOL,'+ Catatan baru',()=>tulis()),el('button',TOMBOL,'Tutup',tutup));
+            const cari=el('input',KOLOM),daftar=el('div');
+            cari.placeholder='Cari catatan';
+            const isiDaftar=()=>{
+              daftar.textContent='';
+              const q=cari.value.toLowerCase();
+              const d=catatan().filter(c=>(c.judul+' '+c.isi).toLowerCase().includes(q))
+                .sort((a,z)=>(z.semat?1:0)-(a.semat?1:0)||(z.waktu||+z.id)-(a.waktu||+a.id));
+              if(!d.length)daftar.appendChild(el('p','',q?'Tidak ditemukan.':'Belum ada catatan.'));
+              d.forEach(c=>{
+                const k=el('div',KARTU,'',()=>tulis(c));
+                k.append(el('div','font-weight:bold',(c.semat?'📌 ':'')+(c.judul||'Tanpa judul')),
+                  el('div','font-size:13px;color:#475569',c.isi.slice(0,80)),
+                  el('div','font-size:11px;color:#94a3b8',new Date(c.waktu||+c.id).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})));
+                daftar.appendChild(k);
+              });
+            };
+            cari.oninput=isiDaftar;isiDaftar();
+            const off=JSON.parse(Arsip.daftar()),wadah=el('div');
+            const kepala=el('button',TOMBOL+';width:100%;text-align:left;margin-top:14px','',()=>{lipatOffline=!lipatOffline;lipat()});
+            const lipat=()=>{kepala.textContent=(lipatOffline?'▸':'▾')+' ☁ Offline ('+off.length+')';wadah.style.display=lipatOffline?'none':'block'};
+            off.forEach(x=>wadah.appendChild(el('div',KARTU,x.judul,()=>{tutup();Arsip.buka(x.url)})));
+            if(!off.length)wadah.appendChild(el('p','','Belum ada. Ketuk tombol awan pada halaman saat online.'));
+            lipat();
+            kotak.append(b,cari,daftar,kepala,wadah);
           };
           const DAFTAR='pustaka_offline';
           const offline=()=>{try{return JSON.parse(localStorage.getItem(DAFTAR))||[]}catch(e){return[]}};
@@ -295,31 +317,7 @@ jobs:
                 return n != null && n.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET);
               }
 
-              void daftarOffline() {
-                java.util.List<String> judul = new java.util.ArrayList<>(), url = new java.util.ArrayList<>();
-                java.io.File[] semua = getFilesDir().listFiles((d, n) -> n.endsWith(".html.txt"));
-                if (semua != null) for (java.io.File f : semua) {
-                  try {
-                    java.util.List<String> baris = java.nio.file.Files.readAllLines(f.toPath());
-                    url.add(baris.get(0));
-                    judul.add(baris.size() > 1 ? baris.get(1) : baris.get(0));
-                  } catch (java.io.IOException e) { }
-                }
-                AlertDialog.Builder d = new AlertDialog.Builder(this).setTitle("Tersimpan offline").setNegativeButton("Tutup", null);
-                if (url.isEmpty()) d.setMessage("Belum ada. Ketuk tombol awan pada halaman saat online.");
-                else d.setItems(judul.toArray(new String[0]), (x, i) -> bukaSimpanan(web[aktif], url.get(i)));
-                d.show();
-              }
-
               class Arsip {
                 @JavascriptInterface
-                public boolean ada(String url) { return berkas(url).exists(); }
-
-                @JavascriptInterface
-                public void hapus(String url) { berkas(url).delete(); info(url).delete(); }
-
-                @JavascriptInterface
-                public boolean online() { return adaInternet(); }
-
-                @JavascriptInterface
-                public void buka(String url) { runOnUiThread(() -> bukaSimpanan(web
+                public String daftar() {
+                  org.json.JSONArray a = 
