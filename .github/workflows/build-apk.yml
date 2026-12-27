@@ -1,5 +1,7 @@
 name: Build APK Pustaka WOL
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -9,6 +11,16 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
+      - name: Kunci tanda tangan tetap
+        run: |
+          if [ ! -f pustaka.keystore ]; then
+            keytool -genkeypair -keystore pustaka.keystore -storepass android -keypass android -alias pustaka -keyalg RSA -validity 10000 -dname CN=Pustaka
+            git config user.name github-actions
+            git config user.email github-actions@github.com
+            git add pustaka.keystore
+            git commit -m "Tambah kunci tanda tangan"
+            git push
+          fi
       - name: Susun proyek
         run: |
           mkdir -p p/app/src/main/java/id/pustaka
@@ -22,7 +34,8 @@ jobs:
           android {
             namespace 'id.pustaka'
             compileSdk 34
-            defaultConfig { applicationId 'id.pustaka'; minSdk 29; targetSdk 34; versionCode 2; versionName '2.0' }
+            signingConfigs { debug { storeFile file('../../pustaka.keystore'); storePassword 'android'; keyAlias 'pustaka'; keyPassword 'android' } }
+            defaultConfig { applicationId 'id.pustaka'; minSdk 29; targetSdk 34; versionCode 4; versionName '4.0' }
           }
           X
           cat > p/app/src/main/AndroidManifest.xml <<'X'
@@ -37,6 +50,131 @@ jobs:
               </activity>
             </application>
           </manifest>
+          X
+          mkdir -p p/app/src/main/assets
+          cat > p/app/src/main/assets/tandai.js <<'X'
+          (function(){
+          if(window.pustakaDaftar)return;
+          const KEY='pustaka_tanda';
+          const baca=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
+          const simpan=d=>{try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){alert('Gagal menyimpan')}};
+          const WARNA=['#fde68a','#bbf7d0','#bfdbfe','#fbcfe8'];
+          const akar=()=>document.querySelector('#article')||document.body;
+          const el=(t,css,teks,klik)=>{const e=document.createElement(t);e.style.cssText=css||'';if(teks)e.textContent=teks;if(klik)e.onclick=klik;return e};
+          const TOMBOL='min-height:44px;min-width:44px;padding:0 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#1e293b;font-size:14px';
+          const kotak=el('div','position:fixed;left:8px;right:8px;bottom:8px;max-height:70vh;overflow:auto;z-index:2147483647;background:#f8fafc;border:1px solid #94a3b8;border-radius:14px;padding:10px;display:none;color:#1e293b;font:14px sans-serif');
+          kotak.id='pustaka-kotak';document.body.appendChild(kotak);
+          const tutup=()=>{kotak.style.display='none';kotak.textContent=''};
+          const buka=()=>{kotak.textContent='';kotak.style.display='block'};
+          function simpulTeks(){
+            const w=document.createTreeWalker(akar(),NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('script,style,#pustaka-kotak')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+            const a=[];while(w.nextNode())a.push(w.currentNode);return a;
+          }
+          function warnai(t){
+            const n=simpulTeks(),semua=n.map(x=>x.data).join('');
+            let a=t.awal;
+            if(semua.substr(a,t.teks.length)!==t.teks)a=semua.indexOf(t.teks);
+            if(a<0)return;
+            const z=a+t.teks.length;let p=0;
+            for(const x of n){
+              const s=p,e=p+x.data.length;p=e;
+              if(e<=a||s>=z)continue;
+              let m=x;
+              if(a>s)m=x.splitText(a-s);
+              if(z<e)m.splitText(z-Math.max(a,s));
+              const k=el('mark','background:'+t.warna+';color:inherit;'+(t.catatan?'border-bottom:2px solid #b45309;':''));
+              k.dataset.pustaka=t.id;
+              m.parentNode.insertBefore(k,m);k.appendChild(m);
+            }
+          }
+          function hapusWarna(id){
+            document.querySelectorAll('mark[data-pustaka="'+id+'"]').forEach(m=>{const p=m.parentNode;while(m.firstChild)p.insertBefore(m.firstChild,m);m.remove();p.normalize()});
+          }
+          function pasang(){
+            baca().filter(t=>t.hal===location.pathname&&!document.querySelector('mark[data-pustaka="'+t.id+'"]')).forEach(warnai);
+          }
+          function editor(t){
+            buka();
+            kotak.appendChild(el('div','margin-bottom:8px;font-style:italic','“'+t.teks.slice(0,120)+'”'));
+            const isi=el('textarea','width:100%;height:90px;font-size:16px;box-sizing:border-box;background:#fff;color:#1e293b');
+            isi.placeholder='Tulis catatan';isi.value=t.catatan||'';kotak.appendChild(isi);
+            const b=el('div','display:flex;gap:8px;margin-top:8px');
+            b.append(
+              el('button',TOMBOL,'Simpan',()=>{t.catatan=isi.value.trim();simpan(baca().filter(x=>x.id!==t.id).concat(t));hapusWarna(t.id);warnai(t);tutup()}),
+              el('button',TOMBOL,'Hapus tanda',()=>{if(!confirm('Hapus tanda dan catatan ini?'))return;simpan(baca().filter(x=>x.id!==t.id));hapusWarna(t.id);tutup()}),
+              el('button',TOMBOL,'Tutup',tutup));
+            kotak.appendChild(b);
+          }
+          let pilihan=null,jeda;
+          function ambil(){
+            const s=getSelection();
+            if(!s.rangeCount||s.isCollapsed)return null;
+            const r=s.getRangeAt(0);let p=0,awal=-1,teks='';
+            for(const x of simpulTeks()){
+              if(r.intersectsNode(x)){
+                const a=x===r.startContainer?r.startOffset:0,z=x===r.endContainer?r.endOffset:x.data.length;
+                if(z>a){if(awal<0)awal=p+a;teks+=x.data.slice(a,z)}
+              }
+              p+=x.data.length;
+            }
+            return teks.trim()?{awal,teks}:null;
+          }
+          function tandai(warna,catat){
+            const t={id:String(Date.now()),hal:location.pathname,url:location.href,judul:document.title,awal:pilihan.awal,teks:pilihan.teks,warna,catatan:''};
+            simpan(baca().concat(t));getSelection().removeAllRanges();warnai(t);
+            if(catat)editor(t);else tutup();
+          }
+          document.addEventListener('selectionchange',()=>{
+            clearTimeout(jeda);
+            jeda=setTimeout(()=>{
+              if(kotak.contains(document.activeElement)&&document.activeElement.tagName==='TEXTAREA')return;
+              const p=ambil();
+              if(!p){if(kotak.dataset.mode==='warna'){tutup();kotak.dataset.mode=''}return}
+              pilihan=p;buka();kotak.dataset.mode='warna';
+              const b=el('div','display:flex;gap:8px;justify-content:center');
+              WARNA.forEach(w=>b.appendChild(el('button',TOMBOL+';background:'+w,'',()=>tandai(w))));
+              b.appendChild(el('button',TOMBOL,'Catatan',()=>{kotak.dataset.mode='';tandai(WARNA[0],true)}));
+              kotak.appendChild(b);
+            },400);
+          });
+          document.addEventListener('click',e=>{
+            const m=e.target.closest&&e.target.closest('mark[data-pustaka]');
+            if(!m)return;
+            e.preventDefault();e.stopPropagation();
+            const t=baca().find(x=>x.id===m.dataset.pustaka);
+            if(t){kotak.dataset.mode='';editor(t)}
+          },true);
+          window.pustakaDaftar=function(){
+            kotak.dataset.mode='';buka();
+            kotak.appendChild(el('button',TOMBOL,'Tutup',tutup));
+            const d=baca().reverse();
+            if(!d.length)kotak.appendChild(el('p','','Belum ada tanda. Tekan lama pada teks untuk memulai.'));
+            d.forEach(t=>{
+              const k=el('div','background:#fff;border-left:6px solid '+t.warna+';border-radius:8px;padding:10px;margin-top:8px',null,()=>{tutup();if(t.hal!==location.pathname)location.href=t.url;else{const m=document.querySelector('mark[data-pustaka="'+t.id+'"]');if(m)m.scrollIntoView({block:'center'})}});
+              k.append(el('div','font-size:12px;color:#64748b',t.judul),el('div','',t.teks.slice(0,150)));
+              if(t.catatan)k.appendChild(el('div','margin-top:4px;font-weight:bold',t.catatan));
+              kotak.appendChild(k);
+            });
+          };
+          let terakhir='',hitung=0;
+          function arsip(){
+            if(!window.Arsip||document.documentElement.hasAttribute('data-offline'))return;
+            const t=(akar().innerText||'').trim();
+            if(t.length<200||/challenge attempts/i.test(t))return;
+            const tanda=location.href+'|'+t.length;
+            if(tanda!==terakhir){terakhir=tanda;hitung=0;return}
+            if(++hitung!==1)return;
+            const c=document.documentElement.cloneNode(true);
+            c.querySelectorAll('script,noscript,#pustaka-kotak').forEach(x=>x.remove());
+            c.querySelectorAll('mark[data-pustaka]').forEach(m=>{while(m.firstChild)m.parentNode.insertBefore(m.firstChild,m);m.remove()});
+            let css='';
+            for(const s of document.styleSheets){try{for(const r of s.cssRules)css+=r.cssText}catch(e){}}
+            const st=document.createElement('style');st.textContent=css;c.querySelector('head').appendChild(st);
+            c.setAttribute('data-offline','1');
+            Arsip.simpan(location.href,'<!DOCTYPE html>'+c.outerHTML);
+          }
+          pasang();setInterval(()=>{pasang();arsip()},1500);
+          })();
           X
           cat > p/app/src/main/java/id/pustaka/MainActivity.java <<'X'
           package id.pustaka;
@@ -57,9 +195,42 @@ jobs:
             WebView[] web = new WebView[3];
             Button[] tab = new Button[3];
             int aktif = 0;
+            String skrip = "";
+
+
+            java.io.File berkas(String url) {
+              String k = url.split("#")[0];
+              try {
+                byte[] h = java.security.MessageDigest.getInstance("SHA-1").digest(k.getBytes("UTF-8"));
+                return new java.io.File(getFilesDir(), new java.math.BigInteger(1, h).toString(16) + ".html");
+              } catch (Exception e) { throw new RuntimeException(e); }
+            }
+
+            class Arsip {
+              @JavascriptInterface
+              public void simpan(String url, String html) {
+                if (!"wol.jw.org".equals(Uri.parse(url).getHost())) return;
+                try (java.io.FileOutputStream o = new java.io.FileOutputStream(berkas(url))) {
+                  o.write(html.getBytes("UTF-8"));
+                } catch (java.io.IOException e) { }
+              }
+            }
+
+            boolean bukaSimpanan(WebView w, String url) {
+              try {
+                String html = new String(java.nio.file.Files.readAllBytes(berkas(url).toPath()), "UTF-8");
+                w.loadDataWithBaseURL(url, html, "text/html", "UTF-8", url);
+                Toast.makeText(this, "Versi tersimpan (offline)", Toast.LENGTH_SHORT).show();
+                return true;
+              } catch (java.io.IOException e) { return false; }
+            }
+
 
             protected void onCreate(Bundle b) {
               super.onCreate(b);
+              try (java.io.InputStream in = getAssets().open("tandai.js")) {
+                skrip = new java.util.Scanner(in, "UTF-8").useDelimiter("\\A").next();
+              } catch (java.io.IOException e) { throw new RuntimeException(e); }
               LinearLayout root = new LinearLayout(this);
               root.setOrientation(LinearLayout.VERTICAL);
               root.setFitsSystemWindows(true);
@@ -73,7 +244,16 @@ jobs:
                 s.setDomStorageEnabled(true);
                 s.setBuiltInZoomControls(true);
                 s.setDisplayZoomControls(false);
-                web[k].setWebViewClient(new WebViewClient());
+                web[k].addJavascriptInterface(new Arsip(), "Arsip");
+                web[k].setWebChromeClient(new WebChromeClient());
+                web[k].setWebViewClient(new WebViewClient() {
+                  public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                    if (r.isForMainFrame()) bukaSimpanan(v, r.getUrl().toString());
+                  }
+                  public void onPageFinished(WebView v, String url) {
+                    if ("wol.jw.org".equals(Uri.parse(url).getHost())) v.evaluateJavascript(skrip, null);
+                  }
+                });
                 isi.addView(web[k]);
                 tab[k] = new Button(this, null, android.R.attr.borderlessButtonStyle);
                 tab[k].setText(nama[k]);
@@ -84,6 +264,11 @@ jobs:
                 });
                 menu.addView(tab[k], new LinearLayout.LayoutParams(0, -2, 1));
               }
+              Button daftar = new Button(this, null, android.R.attr.borderlessButtonStyle);
+              daftar.setText("Catatan");
+              daftar.setAllCaps(false);
+              daftar.setOnClickListener(v -> web[aktif].evaluateJavascript("window.pustakaDaftar&&pustakaDaftar()", null));
+              menu.addView(daftar, new LinearLayout.LayoutParams(0, -2, 1));
               root.addView(isi, new LinearLayout.LayoutParams(-1, 0, 1));
               root.addView(menu);
               setContentView(root);
