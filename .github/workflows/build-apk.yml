@@ -36,7 +36,7 @@ jobs:
             namespace 'id.pustaka'
             compileSdk 34
             signingConfigs { debug { storeFile file('../../pustaka.keystore'); storePassword 'android'; keyAlias 'pustaka'; keyPassword 'android' } }
-            defaultConfig { applicationId 'id.pustaka'; minSdk 29; targetSdk 34; versionCode 14; versionName '14.0' }
+            defaultConfig { applicationId 'id.pustaka'; minSdk 29; targetSdk 34; versionCode 15; versionName '15.0' }
           }
           X
           cat > p/app/src/main/AndroidManifest.xml <<'X'
@@ -107,7 +107,7 @@ jobs:
           const tutup=()=>{kotak.dataset.mode='';kotak.style.display='none';kotak.textContent=''};
           const buka=()=>{kotak.style.cssText=kotakAsal;kotak.textContent='';kotak.style.display='block'};
           function simpulTeks(){
-            const w=document.createTreeWalker(akar(),NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('script,style,#pustaka-kotak,#pustaka-awan')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+            const w=document.createTreeWalker(akar(),NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('script,style,#pustaka-kotak,#pustaka-awan,#pustaka-gaya-btn')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
             const a=[];while(w.nextNode())a.push(w.currentNode);return a;
           }
           function warnai(t){
@@ -122,7 +122,7 @@ jobs:
               let m=x;
               if(a>s)m=x.splitText(a-s);
               if(z<e)m.splitText(z-Math.max(a,s));
-              const k=el('mark','background:'+t.warna+';color:inherit;'+(t.catatan?'border-bottom:2px solid #2c4373;':''));
+              const k=el('mark','background:'+t.warna+';color:#1e293b;'+(t.catatan?'border-bottom:2px solid #2c4373;':''));
               k.dataset.pustaka=t.id;
               m.parentNode.insertBefore(k,m);k.appendChild(m);
             }
@@ -167,7 +167,7 @@ jobs:
           document.addEventListener('selectionchange',()=>{
             clearTimeout(jeda);
             jeda=setTimeout(()=>{
-              if(kotak.style.display!=='none'&&(kotak.dataset.mode==='catatan'||/TEXTAREA|INPUT/.test(document.activeElement.tagName)&&kotak.contains(document.activeElement)))return;
+              if(kotak.style.display!=='none'&&(kotak.dataset.mode==='catatan'||kotak.dataset.mode==='gaya'||/TEXTAREA|INPUT/.test(document.activeElement.tagName)&&kotak.contains(document.activeElement)))return;
               const p=ambil();
               if(!p){if(kotak.dataset.mode==='warna'){tutup();kotak.dataset.mode=''}return}
               pilihan=p;buka();kotak.dataset.mode='warna';
@@ -184,6 +184,74 @@ jobs:
             const t=baca().find(x=>x.id===m.dataset.pustaka);
             if(t){kotak.dataset.mode='';editor(t)}
           },true);
+
+          /* === PENGATURAN GAYA BACA & TEMA === */
+          const GAYA_KEY='pustaka_gaya';
+          const bacaGaya=()=>{try{return Object.assign({tema:'asli',font:'asli',ukuran:100,latar:'#f7f1e3',teks:'#34291e'},JSON.parse(localStorage.getItem(GAYA_KEY))||{})}catch(e){return{tema:'asli',font:'asli',ukuran:100,latar:'#f7f1e3',teks:'#34291e'}}};
+          const simpanGaya=g=>{try{localStorage.setItem(GAYA_KEY,JSON.stringify(g))}catch(e){}terapkanGaya()};
+          function terapkanGaya(){
+            const g=bacaGaya();
+            let st=document.getElementById('pustaka-gaya');
+            if(!st){st=document.createElement('style');st.id='pustaka-gaya';document.head.appendChild(st)}
+            const temaCSS={
+              asli:'',
+              gelap:'html,body,#content,#article,.bodyTxt{background:#111827 !important;color:#e5e7eb !important}a{color:#93c5fd !important}',
+              buku:'html,body,#content{background:#e9e0cc !important}#article{background:#f7f1e3 !important;color:#34291e !important;padding:18px 20px !important;margin:10px auto !important;border:1px solid #d5c7a9 !important;border-radius:4px !important;box-shadow:0 4px 18px rgba(52,41,30,0.12) !important;line-height:1.75 !important}#article a{color:#7c4d25 !important}',
+              game:'html,body,#content{background:#0b1020 !important;color:#e2e8f0 !important}#article{background:#131b33 !important;color:#e2e8f0 !important;padding:16px !important;margin:10px auto !important;border:2px solid #38bdf8 !important;border-radius:6px !important;box-shadow:0 0 14px rgba(56,189,248,0.22) !important;line-height:1.65 !important}#article h1,#article h2,#article h3{color:#38bdf8 !important;letter-spacing:0.5px}#article a{color:#4ade80 !important}',
+              kustom:`html,body,#content,#article,.bodyTxt{background:${g.latar} !important;color:${g.teks} !important}`
+            };
+            const fontMap={
+              asli:'',
+              serif:'#article,#article p,#article li,#article h1,#article h2,#article h3{font-family:Georgia,"Times New Roman",serif !important}',
+              sans:'#article,#article p,#article li,#article h1,#article h2,#article h3{font-family:system-ui,-apple-system,sans-serif !important}',
+              mono:'#article,#article p,#article li,#article h1,#article h2,#article h3{font-family:"Courier New",ui-monospace,monospace !important}'
+            };
+            st.textContent=(temaCSS[g.tema]||'')+(fontMap[g.font]||'')+`#article{font-size:${g.ukuran}% !important}`;
+          }
+          function bukaGaya(){
+            buka();kotak.dataset.mode='gaya';
+            const g=bacaGaya();
+            const judul=el('div','font-weight:bold;font-size:15px;color:#2c4373;margin-bottom:10px','Gaya Baca & Tema');
+            const lblTema=el('div','font-size:12px;color:#5b6b82;margin-bottom:6px;font-weight:bold','PILIH TEMA');
+            const barisTema=el('div','display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px');
+            [['asli','Asli'],['gelap','Gelap'],['buku','Buku'],['game','Game'],['kustom','Kustom']].forEach(([k,n])=>{
+              const aktif=g.tema===k;
+              barisTema.appendChild(el('button',TOMBOL+';flex:1;min-width:60px;'+(aktif?'background:#2c4373;color:#fff;border-color:#2c4373':''),n,()=>{
+                g.tema=k;
+                if(k==='buku')g.font='serif';
+                else if(k==='game')g.font='mono';
+                else if(k==='asli')g.font='asli';
+                simpanGaya(g);bukaGaya();
+              }));
+            });
+            const kustomBox=el('div','display:'+(g.tema==='kustom'?'flex':'none')+';gap:12px;margin-bottom:12px;align-items:center');
+            const iLatar=el('input','width:46px;height:36px;border:0;background:transparent');iLatar.type='color';iLatar.value=g.latar;
+            const iTeks=el('input','width:46px;height:36px;border:0;background:transparent');iTeks.type='color';iTeks.value=g.teks;
+            iLatar.oninput=()=>{g.latar=iLatar.value;simpanGaya(g)};
+            iTeks.oninput=()=>{g.teks=iTeks.value;simpanGaya(g)};
+            kustomBox.append(el('span','font-size:13px','Latar:'),iLatar,el('span','font-size:13px','Teks:'),iTeks);
+
+            const lblFont=el('div','font-size:12px;color:#5b6b82;margin-bottom:6px;font-weight:bold','JENIS HURUF');
+            const barisFont=el('div','display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px');
+            [['asli','Asli'],['serif','Serif'],['sans','Sans'],['mono','Mono']].forEach(([k,n])=>{
+              const aktif=g.font===k;
+              barisFont.appendChild(el('button',TOMBOL+';flex:1;'+(aktif?'background:#2c4373;color:#fff;border-color:#2c4373':''),n,()=>{g.font=k;simpanGaya(g);bukaGaya()}));
+            });
+
+            const lblUk=el('div','font-size:12px;color:#5b6b82;margin-bottom:6px;font-weight:bold','UKURAN HURUF ('+g.ukuran+'%)');
+            const barisUk=el('div','display:flex;gap:8px;margin-bottom:12px');
+            barisUk.append(
+              el('button',TOMBOL+';flex:1','A-',()=>{g.ukuran=Math.max(70,g.ukuran-10);simpanGaya(g);bukaGaya()}),
+              el('button',TOMBOL+';flex:1','100%',()=>{g.ukuran=100;simpanGaya(g);bukaGaya()}),
+              el('button',TOMBOL+';flex:1','A+',()=>{g.ukuran=Math.min(160,g.ukuran+10);simpanGaya(g);bukaGaya()})
+            );
+            kotak.append(judul,lblTema,barisTema,kustomBox,lblFont,barisFont,lblUk,barisUk,el('button',TOMBOL+';width:100%;background:#2c4373;color:#fff;border:0;font-weight:bold','Tutup',tutup));
+          }
+          const gayaBtn=el('button','position:fixed;right:10px;bottom:144px;z-index:2147483646;width:46px;height:46px;border-radius:23px;border:1px solid #9aa8bd;background:#fff;color:#2c4373;font-size:15px;font-weight:bold;line-height:1','Aa',bukaGaya);
+          gayaBtn.id='pustaka-gaya-btn';
+          gayaBtn.setAttribute('aria-label','Pengaturan gaya baca dan tema');
+          document.body.appendChild(gayaBtn);
+
           const CAT='pustaka_catatan';
           const catatan=()=>{try{return JSON.parse(localStorage.getItem(CAT))||[]}catch(e){return[]}};
           const simpanCat=d=>{try{localStorage.setItem(CAT,JSON.stringify(d));return true}catch(e){alert('Gagal menyimpan');return false}};
@@ -258,7 +326,7 @@ jobs:
               daftar.textContent='';
               const q=cari.value.toLowerCase();
               const d=catatan().filter(c=>cocok(c,saring.jenis,saring.nilai)&&(c.judul+' '+c.isi).toLowerCase().includes(q))
-                .sort((a,z)=>(z.semat?1:0)-(a.semat?1:0)||(z.waktu||+z.id)-(a.waktu||+z.id));
+                .sort((a,z)=>(z.semat?1:0)-(a.semat?1:0)||(z.waktu||+z.id)-(a.waktu||+a.id));
               if(!d.length)daftar.appendChild(el('p','color:'+W.samar,'Belum ada catatan.'));
               d.forEach(c=>{
                 const k=el('div','background:'+W.kartu+';border:1px solid '+W.garis+';border-radius:14px;padding:14px;margin-top:10px','',()=>tulis(c));
@@ -341,7 +409,7 @@ jobs:
             }
             if((akar().innerText||'').trim().length<200){alert('Tunggu halaman tampil penuh dulu.');return}
             const c=document.documentElement.cloneNode(true);
-            c.querySelectorAll('script,noscript,#pustaka-kotak,#pustaka-awan').forEach(x=>x.remove());
+            c.querySelectorAll('script,noscript,#pustaka-kotak,#pustaka-awan,#pustaka-gaya-btn,#pustaka-gaya').forEach(x=>x.remove());
             c.querySelectorAll('mark[data-pustaka]').forEach(m=>{while(m.firstChild)m.parentNode.insertBefore(m.firstChild,m);m.remove()});
             let css='';
             for(const s of document.styleSheets){try{for(const r of s.cssRules)css+=r.cssText}catch(e){}}
@@ -355,7 +423,7 @@ jobs:
             if(!a||e.defaultPrevented||Arsip.online())return;
             if(a.href.split('#')[0]!==kunci()&&Arsip.ada(a.href)){e.preventDefault();e.stopImmediatePropagation();Arsip.buka(a.href)}
           },true);
-          gambar();pasang();setInterval(()=>{pasang();gambar()},1500);
+          terapkanGaya();gambar();pasang();setInterval(()=>{pasang();gambar();terapkanGaya()},1500);
           })();
           X
           cat > p/app/src/main/java/id/pustaka/MainActivity.java <<'X'
