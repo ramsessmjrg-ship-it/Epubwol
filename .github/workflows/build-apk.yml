@@ -19,6 +19,7 @@ jobs:
             git config user.email github-actions@github.com
             git add pustaka.keystore
             git commit -m "Tambah kunci tanda tangan"
+            git pull --rebase origin HEAD || true
             git push
           fi
       - name: Susun proyek
@@ -97,11 +98,11 @@ jobs:
           const KEY='pustaka_tanda';
           const baca=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
           const simpan=d=>{try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){alert('Gagal menyimpan')}};
-          const WARNA=['#fde68a','#bbf7d0','#bfdbfe','#fbcfe8'];
+          const WARNA=['#fde68a','#dbeafe','#dcfce7','#e0e7ff'];
           const akar=()=>document.querySelector('#article')||document.body;
           const el=(t,css,teks,klik)=>{const e=document.createElement(t);e.style.cssText=css||'';if(teks)e.textContent=teks;if(klik)e.onclick=klik;return e};
-          const TOMBOL='min-height:44px;min-width:44px;padding:0 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#1e293b;font-size:14px';
-          const kotak=el('div','position:fixed;left:8px;right:8px;bottom:8px;max-height:70vh;overflow:auto;z-index:2147483647;background:#f8fafc;border:1px solid #94a3b8;border-radius:14px;padding:10px;display:none;color:#1e293b;font:14px sans-serif');
+          const TOMBOL='min-height:44px;min-width:44px;padding:0 12px;border:1px solid #c6d0df;border-radius:10px;background:#fff;color:#1e293b;font-size:14px';
+          const kotak=el('div','position:fixed;left:8px;right:8px;bottom:8px;max-height:70vh;overflow:auto;z-index:2147483647;background:#f4f6fa;border:1px solid #9aa8bd;border-radius:14px;padding:10px;display:none;color:#1e293b;font:14px sans-serif');
           kotak.id='pustaka-kotak';const kotakAsal=kotak.style.cssText;document.body.appendChild(kotak);
           const tutup=()=>{kotak.dataset.mode='';kotak.style.display='none';kotak.textContent=''};
           const buka=()=>{kotak.style.cssText=kotakAsal;kotak.textContent='';kotak.style.display='block'};
@@ -121,7 +122,7 @@ jobs:
               let m=x;
               if(a>s)m=x.splitText(a-s);
               if(z<e)m.splitText(z-Math.max(a,s));
-              const k=el('mark','background:'+t.warna+';color:inherit;'+(t.catatan?'border-bottom:2px solid #b45309;':''));
+              const k=el('mark','background:'+t.warna+';color:inherit;'+(t.catatan?'border-bottom:2px solid #2c4373;':''));
               k.dataset.pustaka=t.id;
               m.parentNode.insertBefore(k,m);k.appendChild(m);
             }
@@ -134,8 +135,8 @@ jobs:
           }
           function editor(t){
             buka();
-            kotak.appendChild(el('div','margin-bottom:8px;font-style:italic','“'+t.teks.slice(0,120)+'”'));
-            const isi=el('textarea','width:100%;height:90px;font-size:16px;box-sizing:border-box;background:#fff;color:#1e293b');
+            kotak.appendChild(el('div','margin-bottom:8px;font-style:italic;color:#2c4373','“'+t.teks.slice(0,120)+'”'));
+            const isi=el('textarea','width:100%;height:90px;font-size:16px;box-sizing:border-box;background:#fff;color:#1e293b;border:1px solid #c6d0df;border-radius:10px;padding:8px');
             isi.placeholder='Tulis catatan';isi.value=t.catatan||'';kotak.appendChild(isi);
             const b=el('div','display:flex;gap:8px;margin-top:8px');
             b.append(
@@ -186,8 +187,8 @@ jobs:
           const CAT='pustaka_catatan';
           const catatan=()=>{try{return JSON.parse(localStorage.getItem(CAT))||[]}catch(e){return[]}};
           const simpanCat=d=>{try{localStorage.setItem(CAT,JSON.stringify(d));return true}catch(e){alert('Gagal menyimpan');return false}};
-          const KOLOM='width:100%;box-sizing:border-box;font-size:16px;padding:10px;margin-top:8px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#1e293b';
-          const RUANG=[['Alkitab','#6366f1'],['Perhimpunan','#10b981'],['Riset & Ide','#f59e0b'],['Pribadi','#ec4899']];
+          const KOLOM='width:100%;box-sizing:border-box;font-size:16px;padding:10px;margin-top:8px;border:1px solid #c6d0df;border-radius:10px;background:#fff;color:#1e293b';
+          const RUANG=[['Alkitab','#2c4373'],['Perhimpunan','#3b5998'],['Riset & Ide','#5c76a8'],['Pribadi','#7389b5']];
           const ASAL=kotak.style.cssText;
           let saring={jenis:'semua',nilai:''},lipatOffline=true;
           const gelap=()=>localStorage.getItem('pustaka_tema')==='gelap';
@@ -201,11 +202,11 @@ jobs:
           };
           window.pustakaTutup=function(){if(kotak.dataset.mode==='catatan')tutup()};
           function layar(){
-            W=gelap()?{latar:'#0f172a',kartu:'#1e293b',teks:'#f1f5f9',samar:'#94a3b8',garis:'#334155'}:{latar:'#f8fafc',kartu:'#fff',teks:'#0f172a',samar:'#64748b',garis:'#cbd5e1'};
+            W=gelap()?{latar:'#111827',kartu:'#1b2436',teks:'#eef2f7',samar:'#9aa8bd',garis:'#2d3b55'}:{latar:'#f4f6fa',kartu:'#ffffff',teks:'#1e293b',samar:'#5b6b82',garis:'#d2dae6'};
             buka();kotak.dataset.mode='catatan';
             kotak.style.cssText=ASAL+';display:block;top:0;left:0;right:0;bottom:0;max-height:none;border:0;border-radius:0;padding:14px;background:'+W.latar+';color:'+W.teks;
           }
-          const UNGU='#4f46e5';
+          const AKSEN='#2c4373';
           const IKON={cari:'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M16 16l5 5',atur:'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',semua:'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',semat:'M9 3h6l-1 6 4 4H6l4-4zM12 13v8',arsip:'M3 4h18v4H3zM5 8v12h14V8M10 12h4',sampah:'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14',bagi:'M18 3a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5M6 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5M18 16a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5M8 11l8-4M8 13l8 4'};
           function svg(n){
             const NS='http://www.w3.org/2000/svg',s=document.createElementNS(NS,'svg'),p=document.createElementNS(NS,'path');
@@ -214,14 +215,14 @@ jobs:
             s.appendChild(p);return s;
           }
           const tbl=(teks,klik,extra)=>el('button','min-height:46px;padding:0 14px;border-radius:12px;border:1px solid '+W.garis+';background:'+W.kartu+';color:'+W.teks+';font-size:14px;'+(extra||''),teks,klik);
-          const UTAMA='background:'+UNGU+';color:#fff;border:0;font-weight:bold';
+          const UTAMA='background:'+AKSEN+';color:#fff;border:0;font-weight:bold';
           const judulBagian=t=>el('div','font-size:12px;font-weight:bold;letter-spacing:1px;margin:20px 4px 8px;color:'+W.samar,t);
           const kartu=()=>el('div','background:'+W.kartu+';border-radius:14px;padding:6px;box-shadow:0 1px 4px #0002');
           const tagDari=c=>(c.isi.match(/#[\w-]+/g)||[]).map(x=>x.toLowerCase());
           const cocok=(c,j,n)=>j==='sampah'?!!c.sampah:!c.sampah&&(j==='arsip'?!!c.arsip:!c.arsip&&(j==='semat'?!!c.semat:j==='ruang'?c.ruang===n:j==='tag'?tagDari(c).includes(n):true));
           function baris(ikon,teks,jumlah,klik,warna){
             const b=tbl('',klik,'display:flex;width:100%;align-items:center;gap:12px;border:0;text-align:left;font-weight:bold');
-            b.append(ikon,el('span','flex:1',teks),el('span','min-width:26px;line-height:26px;border-radius:13px;text-align:center;font-size:12px;background:'+(jumlah?warna:'#94a3b833')+';color:'+(jumlah?'#fff':W.samar),String(jumlah)));
+            b.append(ikon,el('span','flex:1',teks),el('span','min-width:26px;line-height:26px;border-radius:13px;text-align:center;font-size:12px;background:'+(jumlah?warna:'#9aa8bd33')+';color:'+(jumlah?'#fff':W.samar),String(jumlah)));
             return b;
           }
           window.pustakaDaftar=function(){
@@ -233,9 +234,9 @@ jobs:
             const cari=tbl('',()=>{saring={jenis:'semua',nilai:''};tampilDaftar('Cari Catatan');kotak.querySelector('input').focus()},'border:0;background:transparent');
             const atur=tbl('',()=>{localStorage.setItem('pustaka_tema',gelap()?'terang':'gelap');window.pustakaDaftar()},'border:0;background:transparent');
             cari.appendChild(svg('cari'));atur.appendChild(svg('atur'));atur.setAttribute('aria-label','Ganti mode terang/gelap');
-            kepala.append(el('div','width:48px;height:48px;border-radius:12px;background:'+UNGU+';color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px','✎'),nama,cari,atur);
+            kepala.append(el('div','width:48px;height:48px;border-radius:12px;background:'+AKSEN+';color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px','✎'),nama,cari,atur);
             const nav=kartu(),ruang=kartu();
-            [['Semua Catatan','semua'],['Disematkan','semat'],['Arsip','arsip'],['Sampah','sampah']].forEach(([t,j])=>nav.appendChild(baris(svg(j),t,hitung(j),ke(j),UNGU)));
+            [['Semua Catatan','semua'],['Disematkan','semat'],['Arsip','arsip'],['Sampah','sampah']].forEach(([t,j])=>nav.appendChild(baris(svg(j),t,hitung(j),ke(j),AKSEN)));
             RUANG.forEach(([n,w])=>ruang.appendChild(baris(el('span','width:18px;height:18px;margin:0 2px;border-radius:9px;background:'+w),n,hitung('ruang',n),ke('ruang',n),w)));
             const tag=[...new Set(semua.filter(c=>!c.sampah&&!c.arsip).flatMap(tagDari))].sort(),wadahTag=el('div','display:flex;flex-wrap:wrap;gap:8px');
             tag.forEach(t=>wadahTag.appendChild(tbl(t,ke('tag',t))));
@@ -257,7 +258,7 @@ jobs:
               daftar.textContent='';
               const q=cari.value.toLowerCase();
               const d=catatan().filter(c=>cocok(c,saring.jenis,saring.nilai)&&(c.judul+' '+c.isi).toLowerCase().includes(q))
-                .sort((a,z)=>(z.semat?1:0)-(a.semat?1:0)||(z.waktu||+z.id)-(a.waktu||+a.id));
+                .sort((a,z)=>(z.semat?1:0)-(a.semat?1:0)||(z.waktu||+z.id)-(a.waktu||+z.id));
               if(!d.length)daftar.appendChild(el('p','color:'+W.samar,'Belum ada catatan.'));
               d.forEach(c=>{
                 const k=el('div','background:'+W.kartu+';border:1px solid '+W.garis+';border-radius:14px;padding:14px;margin-top:10px','',()=>tulis(c));
@@ -314,18 +315,18 @@ jobs:
               tombolAksi('bagi','Bagikan',()=>Arsip.bagikan((judul.value+'\n\n'+isi.innerText).trim()));
               tombolAksi('sampah','Buang',()=>{simpanIni();c.sampah=true;selesai()});
             }
-            kotak.append(atas,el('div','font-size:12px;color:'+UNGU,'Judul Catatan'),judul,ruang,isi,alat,aksi,tbl('Simpan Catatan',selesai,'width:100%;min-height:52px;'+UTAMA));
+            kotak.append(atas,el('div','font-size:12px;color:'+AKSEN,'Judul Catatan'),judul,ruang,isi,alat,aksi,tbl('Simpan Catatan',selesai,'width:100%;min-height:52px;'+UTAMA));
           }
           const DAFTAR='pustaka_offline';
           const offline=()=>{try{return JSON.parse(localStorage.getItem(DAFTAR))||[]}catch(e){return[]}};
           const kunci=()=>location.href.split('#')[0];
-          const awan=el('button','position:fixed;right:10px;bottom:90px;z-index:2147483646;width:46px;height:46px;border-radius:23px;border:1px solid #94a3b8;font-size:22px;line-height:1');
+          const awan=el('button','position:fixed;right:10px;bottom:90px;z-index:2147483646;width:46px;height:46px;border-radius:23px;border:1px solid #9aa8bd;font-size:22px;line-height:1');
           awan.id='pustaka-awan';document.body.appendChild(awan);
           function gambar(){
             const a=Arsip.ada(location.href);
             awan.textContent=a?'☁✓':'☁';
             awan.style.background=a?'#2c4373':'#fff';
-            awan.style.color=a?'#fff':'#64748b';
+            awan.style.color=a?'#fff':'#5b6b82';
             awan.setAttribute('aria-label',a?'Hapus dari offline':'Simpan offline');
           }
           function catatDaftar(ada){
@@ -380,7 +381,6 @@ jobs:
             boolean diCatatan;
             String skrip = "";
 
-
             java.io.File berkas(String url) {
               String k = url.split("#")[0];
               try {
@@ -391,53 +391,54 @@ jobs:
 
             java.io.File info(String url) { return new java.io.File(berkas(url).getPath() + ".txt"); }
 
-              boolean adaInternet() {
-                android.net.ConnectivityManager c = getSystemService(android.net.ConnectivityManager.class);
-                android.net.NetworkCapabilities n = c.getNetworkCapabilities(c.getActiveNetwork());
-                return n != null && n.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET);
+            boolean adaInternet() {
+              android.net.ConnectivityManager c = getSystemService(android.net.ConnectivityManager.class);
+              android.net.NetworkCapabilities n = c.getNetworkCapabilities(c.getActiveNetwork());
+              return n != null && n.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET);
+            }
+
+            class Arsip {
+              @JavascriptInterface
+              public String daftar() {
+                org.json.JSONArray a = new org.json.JSONArray();
+                java.io.File[] semua = getFilesDir().listFiles((d, n) -> n.endsWith(".html.txt"));
+                if (semua != null) for (java.io.File f : semua) {
+                  try {
+                    java.util.List<String> baris = java.nio.file.Files.readAllLines(f.toPath());
+                    a.put(new org.json.JSONObject().put("url", baris.get(0)).put("judul", baris.size() > 1 ? baris.get(1) : baris.get(0)));
+                  } catch (Exception e) { }
+                }
+                return a.toString();
               }
 
-              class Arsip {
-                @JavascriptInterface
-                public String daftar() {
-                  org.json.JSONArray a = new org.json.JSONArray();
-                  java.io.File[] semua = getFilesDir().listFiles((d, n) -> n.endsWith(".html.txt"));
-                  if (semua != null) for (java.io.File f : semua) {
-                    try {
-                      java.util.List<String> baris = java.nio.file.Files.readAllLines(f.toPath());
-                      a.put(new org.json.JSONObject().put("url", baris.get(0)).put("judul", baris.size() > 1 ? baris.get(1) : baris.get(0)));
-                    } catch (Exception e) { }
-                  }
-                  return a.toString();
-                }
+              @JavascriptInterface
+              public void bagikan(String teks) {
+                android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                i.setType("text/plain");
+                i.putExtra(android.content.Intent.EXTRA_TEXT, teks);
+                runOnUiThread(() -> startActivity(android.content.Intent.createChooser(i, "Bagikan catatan")));
+              }
 
-                @JavascriptInterface
-                public void bagikan(String teks) {
-                  android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
-                  i.setType("text/plain");
-                  i.putExtra(android.content.Intent.EXTRA_TEXT, teks);
-                  runOnUiThread(() -> startActivity(android.content.Intent.createChooser(i, "Bagikan catatan")));
-                }
-                @JavascriptInterface
-                public boolean ada(String url) { return berkas(url).exists(); }
+              @JavascriptInterface
+              public boolean ada(String url) { return berkas(url).exists(); }
 
-                @JavascriptInterface
-                public void hapus(String url) { berkas(url).delete(); info(url).delete(); }
+              @JavascriptInterface
+              public void hapus(String url) { berkas(url).delete(); info(url).delete(); }
 
-                @JavascriptInterface
-                public boolean online() { return adaInternet(); }
+              @JavascriptInterface
+              public boolean online() { return adaInternet(); }
 
-                @JavascriptInterface
-                public void buka(String url) { runOnUiThread(() -> bukaSimpanan(web[aktif], url)); }
+              @JavascriptInterface
+              public void buka(String url) { runOnUiThread(() -> bukaSimpanan(web[aktif], url)); }
 
               @JavascriptInterface
               public void simpan(String url, String html) {
                 if (!"wol.jw.org".equals(Uri.parse(url).getHost())) return;
                 try (java.io.FileOutputStream o = new java.io.FileOutputStream(berkas(url))) {
                   o.write(html.getBytes("UTF-8"));
-                    java.util.regex.Matcher m = java.util.regex.Pattern.compile("<title>([^<]*)</title>").matcher(html);
-                    String judul = m.find() ? android.text.Html.fromHtml(m.group(1), 0).toString() : url;
-                    java.nio.file.Files.write(info(url).toPath(), (url.split("#")[0] + "\n" + judul).getBytes("UTF-8"));
+                  java.util.regex.Matcher m = java.util.regex.Pattern.compile("<title>([^<]*)</title>").matcher(html);
+                  String judul = m.find() ? android.text.Html.fromHtml(m.group(1), 0).toString() : url;
+                  java.nio.file.Files.write(info(url).toPath(), (url.split("#")[0] + "\n" + judul).getBytes("UTF-8"));
                 } catch (java.io.IOException e) { }
               }
             }
@@ -451,7 +452,6 @@ jobs:
               } catch (java.io.IOException e) { return false; }
             }
 
-
             protected void onCreate(Bundle b) {
               super.onCreate(b);
               try (java.io.InputStream in = getAssets().open("tandai.js")) {
@@ -462,6 +462,7 @@ jobs:
               root.setFitsSystemWindows(true);
               FrameLayout isi = new FrameLayout(this);
               LinearLayout menu = new LinearLayout(this);
+              menu.setBackgroundColor(0xFFF4F6FA);
               for (int k = 0; k < 3; k++) {
                 final int n = k;
                 web[k] = new WebView(this);
@@ -478,7 +479,7 @@ jobs:
                   }
                   public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                     if (r.isForMainFrame() && !bukaSimpanan(v, r.getUrl().toString()))
-                        v.loadDataWithBaseURL("https://wol.jw.org/offline-kosong", "<meta charset=utf-8><meta name=viewport content='width=device-width'><title>Offline</title><p style='padding:24px;font:18px sans-serif'>Tidak ada internet. Halaman ini belum disimpan. Buka menu Catatan, lalu Offline.</p>", "text/html", "UTF-8", null);
+                      v.loadDataWithBaseURL("https://wol.jw.org/offline-kosong", "<meta charset=utf-8><meta name=viewport content='width=device-width'><title>Offline</title><p style='padding:24px;font:18px sans-serif'>Tidak ada internet. Halaman ini belum disimpan. Buka menu Catatan, lalu Offline.</p>", "text/html", "UTF-8", null);
                   }
                   public void onPageFinished(WebView v, String url) {
                     if ("wol.jw.org".equals(Uri.parse(url).getHost())) v.evaluateJavascript(skrip, null);
@@ -501,13 +502,14 @@ jobs:
               catatanBtn = daftar;
               daftar.setOnClickListener(v -> {
                 diCatatan = true;
-                for (Button t : tab) { t.setTextColor(0xFF64748B); t.setCompoundDrawableTintList(t.getTextColors()); t.setTypeface(null, 0); }
-                daftar.setTextColor(0xFF4F46E5);
+                for (Button t : tab) { t.setTextColor(0xFF5B6B82); t.setCompoundDrawableTintList(t.getTextColors()); t.setTypeface(null, 0); }
+                daftar.setTextColor(0xFF2C4373);
+                daftar.setTypeface(null, 1);
                 daftar.setCompoundDrawableTintList(daftar.getTextColors());
                 web[aktif].evaluateJavascript("window.pustakaBuka&&pustakaBuka()", null);
               });
               rapikan(daftar, R.drawable.ic_catatan);
-              daftar.setTextColor(0xFF64748B);
+              daftar.setTextColor(0xFF5B6B82);
               daftar.setCompoundDrawableTintList(daftar.getTextColors());
               menu.addView(daftar, new LinearLayout.LayoutParams(0, -2, 1));
               root.addView(isi, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -518,7 +520,7 @@ jobs:
 
             void rapikan(Button t, int ikon) {
               t.setCompoundDrawablesWithIntrinsicBounds(0, ikon, 0, 0);
-              t.setTextSize(10);
+              t.setTextSize(11);
               t.setSingleLine(true);
               t.setMinWidth(0);
               t.setMinimumWidth(0);
@@ -529,13 +531,14 @@ jobs:
             void pilih(int n) {
               boolean tutupCatatan = diCatatan || n != aktif;
               diCatatan = false;
-              catatanBtn.setTextColor(0xFF64748B);
+              catatanBtn.setTextColor(0xFF5B6B82);
+              catatanBtn.setTypeface(null, 0);
               catatanBtn.setCompoundDrawableTintList(catatanBtn.getTextColors());
-              if (tutupCatatan) web[n].evaluateJavascript("window.pustakaTutup&&pustakaTutup()", null);
+              if (tutupCatatan) web[aktif].evaluateJavascript("window.pustakaTutup&&pustakaTutup()", null);
               aktif = n;
               for (int k = 0; k < 3; k++) {
                 web[k].setVisibility(k == n ? View.VISIBLE : View.INVISIBLE);
-                tab[k].setTextColor(k == n ? 0xFF2C4373 : 0xFF64748B);
+                tab[k].setTextColor(k == n ? 0xFF2C4373 : 0xFF5B6B82);
                 tab[k].setTypeface(null, k == n ? 1 : 0);
                 tab[k].setCompoundDrawableTintList(tab[k].getTextColors());
               }
