@@ -55,8 +55,8 @@ jobs:
               applicationId 'id.pustaka'
               minSdk 29
               targetSdk 34
-              versionCode 23
-              versionName '23.0'
+              versionCode 24
+              versionName '24.0'
             }
           }
           EOF
@@ -135,10 +135,23 @@ jobs:
             const s=document.createElement('style');
             s.id='pustaka-bersih-wol';
             s.textContent=`
-              #regionHeader, #siteHeader, #siteTitle, #toolbar, #topBar,
-              #secondaryNav, .siteHeader, .navBar, .subNav, .pubNav,
-              .docNav, .audioBar, .mediaPlayer, .audioPlayer, .toolbar,
-              header[role="banner"], nav[role="navigation"] {
+              html:not(.pustaka-mode-cari) #regionHeader,
+              html:not(.pustaka-mode-cari) #siteHeader,
+              html:not(.pustaka-mode-cari) #siteTitle,
+              html:not(.pustaka-mode-cari) #toolbar,
+              html:not(.pustaka-mode-cari) #topBar,
+              html:not(.pustaka-mode-cari) #secondaryNav,
+              html:not(.pustaka-mode-cari) .siteHeader,
+              html:not(.pustaka-mode-cari) .navBar,
+              html:not(.pustaka-mode-cari) .subNav,
+              html:not(.pustaka-mode-cari) .pubNav,
+              html:not(.pustaka-mode-cari) .docNav,
+              html:not(.pustaka-mode-cari) .audioBar,
+              html:not(.pustaka-mode-cari) .mediaPlayer,
+              html:not(.pustaka-mode-cari) .audioPlayer,
+              html:not(.pustaka-mode-cari) .toolbar,
+              html:not(.pustaka-mode-cari) header[role="banner"],
+              html:not(.pustaka-mode-cari) nav[role="navigation"] {
                 display: none !important;
               }
               #regionMain, #content, #main, main, #article {
@@ -163,6 +176,58 @@ jobs:
           kotak.id='pustaka-kotak';const kotakAsal=kotak.style.cssText;document.body.appendChild(kotak);
           const tutup=()=>{kotak.dataset.mode='';kotak.style.display='none';kotak.textContent=''};
           const buka=()=>{kotak.style.cssText=kotakAsal;kotak.textContent='';kotak.style.display='block'};
+
+          function bukaCariCadangan(){
+            buka();
+            kotak.dataset.mode='cari-wol';
+            kotak.style.cssText=kotakAsal+';display:block;top:8px;bottom:auto;left:8px;right:8px';
+            const baris=el('div','display:flex;gap:6px;align-items:center');
+            const inp=el('input','flex:1;min-height:44px;padding:0 12px;border:1px solid #2c4373;border-radius:10px;background:#fff;color:#0f172a;font-size:16px');
+            inp.type='search';
+            inp.placeholder='Masukkan Topik';
+            const go=()=>{
+              const q=inp.value.trim();
+              if(!q)return;
+              tutup();
+              document.documentElement.classList.remove('pustaka-mode-cari');
+              location.href='https://wol.jw.org/id/wol/s/r25/lp-in?q='+encodeURIComponent(q);
+            };
+            inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
+            baris.append(
+              inp,
+              el('button',TOMBOL+';background:#2c4373;color:#fff;border-color:#2c4373','Cari',go),
+              el('button',TOMBOL,'✕',()=>{tutup();document.documentElement.classList.remove('pustaka-mode-cari')})
+            );
+            kotak.appendChild(baris);
+            setTimeout(()=>{inp.focus();inp.click()},60);
+          }
+
+          window.pustakaCariWol=function(){
+            tutup();
+            document.documentElement.classList.add('pustaka-mode-cari');
+            window.scrollTo(0,0);
+            const cariInput=()=>document.querySelector('input[name="q"], input.searchText, #searchBox, input[placeholder*="Topik" i], input[type="search"]');
+            let inp=cariInput();
+            if(!inp||inp.offsetParent===null){
+              const btn=document.querySelector('a.searchLink, button.searchToggle, #searchToggle, .searchButton, [aria-label*="Cari" i], [title*="Cari" i], a[href*="/wol/s/"]');
+              if(btn)btn.click();
+            }
+            setTimeout(()=>{
+              inp=cariInput();
+              if(inp&&inp.offsetParent!==null){
+                inp.focus();
+                inp.click();
+              }else{
+                bukaCariCadangan();
+              }
+            },180);
+          };
+
+          window.pustakaTutupCariWol=function(){
+            document.documentElement.classList.remove('pustaka-mode-cari');
+            if(kotak.dataset.mode==='cari-wol')tutup();
+          };
+
           function simpulTeks(){
             const w=document.createTreeWalker(akar(),NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('script,style,#pustaka-kotak,#pustaka-awan,#pustaka-gaya-btn')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
             const a=[];while(w.nextNode())a.push(w.currentNode);return a;
@@ -224,7 +289,7 @@ jobs:
           document.addEventListener('selectionchange',()=>{
             clearTimeout(jeda);
             jeda=setTimeout(()=>{
-              if(kotak.style.display!=='none'&&(kotak.dataset.mode==='catatan'||kotak.dataset.mode==='gaya'||/TEXTAREA|INPUT/.test(document.activeElement.tagName)&&kotak.contains(document.activeElement)))return;
+              if(kotak.style.display!=='none'&&(kotak.dataset.mode==='catatan'||kotak.dataset.mode==='gaya'||kotak.dataset.mode==='cari-wol'||/TEXTAREA|INPUT/.test(document.activeElement.tagName)&&kotak.contains(document.activeElement)))return;
               const p=ambil();
               if(!p){if(kotak.dataset.mode==='warna'){tutup();kotak.dataset.mode=''}return}
               pilihan=p;buka();kotak.dataset.mode='warna';
@@ -325,12 +390,6 @@ jobs:
             else if(p.v==='daftar'){saring=p.saring;tampilDaftar(p.judul)}
             else window.pustakaDaftar();
           };
-          window.pustakaBukaCari=function(){
-            saring={jenis:'semua',nilai:''};
-            tampilDaftar('Cari Catatan');
-            const inp=kotak.querySelector('input');
-            if(inp)setTimeout(()=>inp.focus(),50);
-          };
           window.pustakaTutup=function(){if(kotak.dataset.mode==='catatan')tutup()};
           function layar(){
             W=gelap()?{latar:'#111827',kartu:'#1b2436',teks:'#eef2f7',samar:'#9aa8bd',garis:'#2d3b55'}:{latar:'#f4f6fa',kartu:'#ffffff',teks:'#1e293b',samar:'#5b6b82',garis:'#d2dae6'};
@@ -362,7 +421,7 @@ jobs:
             const ke=(j,n)=>()=>{saring={jenis:j,nilai:n||''};tampilDaftar(n||{semua:'Semua Catatan',semat:'Disematkan',arsip:'Arsip',sampah:'Sampah'}[j])};
             const kepala=el('div','display:flex;align-items:center;gap:12px;margin-bottom:14px'),nama=el('div','flex:1');
             nama.append(el('div','font-size:18px;font-weight:bold','Catatan Saya'),el('div','color:'+W.samar,'Pustaka WOL'));
-            const cari=tbl('',()=>window.pustakaBukaCari(),'border:0;background:transparent');
+            const cari=tbl('',()=>{saring={jenis:'semua',nilai:''};tampilDaftar('Cari Catatan');kotak.querySelector('input').focus()},'border:0;background:transparent');
             const atur=tbl('',()=>{localStorage.setItem('pustaka_tema',gelap()?'terang':'gelap');window.pustakaDaftar()},'border:0;background:transparent');
             cari.appendChild(svg('cari'));atur.appendChild(svg('atur'));atur.setAttribute('aria-label','Ganti mode terang/gelap');
             kepala.append(el('div','width:48px;height:48px;border-radius:12px;background:'+AKSEN+';color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px','✎'),nama,cari,atur);
@@ -656,12 +715,17 @@ jobs:
               cariBtn.setText("Cari");
               cariBtn.setAllCaps(false);
               cariBtn.setOnClickListener(v -> {
-                diCatatan = true;
+                if (diCatatan) {
+                  diCatatan = false;
+                  setWarnaMenu(catatanBtn, false);
+                  web[aktif].evaluateJavascript("window.pustakaTutup&&pustakaTutup()", null);
+                }
+                web[aktif].setVisibility(View.VISIBLE);
                 statusMuat.setVisibility(View.GONE);
-                setWarnaMenu(catatanBtn, false);
                 for (int k = 0; k < 3; k++) setWarnaMenu(tab[k], false);
                 setWarnaMenu(cariBtn, true);
-                web[aktif].evaluateJavascript("window.pustakaBukaCari&&pustakaBukaCari()", null);
+                web[aktif].requestFocus();
+                web[aktif].evaluateJavascript("window.pustakaCariWol&&pustakaCariWol()", null);
               });
               rapikan(cariBtn, R.drawable.ic_cari);
               setWarnaMenu(cariBtn, false);
@@ -677,7 +741,7 @@ jobs:
                 setWarnaMenu(cariBtn, false);
                 for (int k = 0; k < 3; k++) setWarnaMenu(tab[k], false);
                 setWarnaMenu(daftar, true);
-                web[aktif].evaluateJavascript("window.pustakaBuka&&pustakaBuka()", null);
+                web[aktif].evaluateJavascript("window.pustakaTutupCariWol&&pustakaTutupCariWol();window.pustakaBuka&&pustakaBuka()", null);
               });
               rapikan(daftar, R.drawable.ic_catatan);
               setWarnaMenu(daftar, false);
@@ -704,6 +768,7 @@ jobs:
               diCatatan = false;
               setWarnaMenu(catatanBtn, false);
               setWarnaMenu(cariBtn, false);
+              web[aktif].evaluateJavascript("window.pustakaTutupCariWol&&pustakaTutupCariWol()", null);
               if (tutupCatatan) web[aktif].evaluateJavascript("window.pustakaTutup&&pustakaTutup()", null);
               aktif = n;
               for (int k = 0; k < 3; k++) {
