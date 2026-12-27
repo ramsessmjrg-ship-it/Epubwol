@@ -1,0 +1,2261 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pustaka Studi EPUB — Khusus Bacaan EPUB, WOL.JW.ORG & JW.ORG</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- JSZip untuk Ekstraksi File .EPUB Asli -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --jw-brand: #3b5998;
+      --jw-brand-dark: #2c4373;
+      --reader-bg: #ffffff;
+      --reader-fg: #1e293b;
+      --reader-font: 'Lora', Georgia, serif;
+      --reader-size: 18px;
+      --reader-lh: 1.85;
+      --reader-maxw: 720px;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    /* Tema Pembaca EPUB */
+    .theme-light  { --reader-bg: #ffffff; --reader-fg: #1e293b; }
+    .theme-sepia  { --reader-bg: #f6efe2; --reader-fg: #3b2f20; }
+    .theme-dark   { --reader-bg: #151a24; --reader-fg: #d1d9e6; }
+    .theme-amoled { --reader-bg: #000000; --reader-fg: #d4d4d8; }
+
+    #reader-viewport {
+      background-color: var(--reader-bg);
+      color: var(--reader-fg);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    #reader-article {
+      font-family: var(--reader-font);
+      font-size: var(--reader-size);
+      line-height: var(--reader-lh);
+      max-width: var(--reader-maxw);
+      margin: 0 auto;
+      word-wrap: break-word;
+    }
+
+    #reader-article h1, #reader-article h2, #reader-article h3, #reader-article h4 {
+      font-weight: 700;
+      line-height: 1.35;
+      margin-top: 1.35em;
+      margin-bottom: 0.6em;
+    }
+    #reader-article h1 { font-size: 1.6em; }
+    #reader-article h2 { font-size: 1.35em; }
+    #reader-article h3 { font-size: 1.18em; }
+    #reader-article p { margin-bottom: 1.05em; text-align: left; }
+    #reader-article img, #reader-article svg {
+      max-width: 100%;
+      height: auto;
+      border-radius: 0.5rem;
+      margin: 1.25rem auto;
+      display: block;
+    }
+    #reader-article blockquote {
+      border-left: 4px solid #3b5998;
+      padding-left: 1rem;
+      margin: 1.2rem 0;
+      font-style: italic;
+      opacity: 0.92;
+    }
+    #reader-article ul, #reader-article ol {
+      padding-left: 1.5rem;
+      margin-bottom: 1.1em;
+    }
+    #reader-article ul { list-style-type: disc; }
+    #reader-article ol { list-style-type: decimal; }
+    #reader-article a {
+      color: #3b5998;
+      font-weight: 500;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .theme-dark #reader-article a,
+    .theme-amoled #reader-article a {
+      color: #7da2f2;
+    }
+
+    /* Warna Stabilo Persiapan Pelajaran */
+    mark.hl-yellow { background: rgba(250, 204, 21, 0.45); color: inherit; padding: 0 2px; border-radius: 3px; }
+    mark.hl-green  { background: rgba(74, 222, 128, 0.38); color: inherit; padding: 0 2px; border-radius: 3px; }
+    mark.hl-blue   { background: rgba(96, 165, 250, 0.38); color: inherit; padding: 0 2px; border-radius: 3px; }
+    mark.hl-purple { background: rgba(192, 132, 252, 0.38); color: inherit; padding: 0 2px; border-radius: 3px; }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+
+    .book-cover-shadow {
+      box-shadow: 0 10px 24px -5px rgba(15, 23, 42, 0.18), 0 4px 10px -4px rgba(15, 23, 42, 0.12);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen flex flex-col select-none">
+
+  <!-- TOP HEADER BAR -->
+  <header class="h-14 bg-white border-b border-slate-200 px-3 sm:px-5 flex items-center justify-between shrink-0 z-30">
+    <!-- Brand Identity -->
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-lg bg-[#3b5998] flex items-center justify-center text-white shadow-sm font-bold text-xs tracking-wider">
+        JW
+      </div>
+      <div>
+        <div class="font-bold text-slate-900 tracking-tight leading-none text-sm sm:text-base flex items-center gap-1.5">
+          Pustaka Studi EPUB
+          <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-[#3b5998] border border-blue-100">WOL &amp; JW.ORG</span>
+        </div>
+        <p class="text-[11px] text-slate-400 hidden sm:block mt-0.5">Pembaca Publikasi EPUB &amp; Perpustakaan Online</p>
+      </div>
+    </div>
+
+    <!-- Main Navigation Switcher -->
+    <nav class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 gap-0.5">
+      <button onclick="switchMode('library')" id="nav-library" class="nav-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white text-[#3b5998] shadow-sm">
+        <i data-lucide="library" class="w-4 h-4"></i>
+        <span>Publikasi</span>
+      </button>
+      <button onclick="switchMode('reader')" id="nav-reader" class="nav-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900">
+        <i data-lucide="book-open" class="w-4 h-4"></i>
+        <span>Baca</span>
+      </button>
+      <button onclick="switchMode('browser')" id="nav-browser" class="nav-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900">
+        <i data-lucide="globe" class="w-4 h-4"></i>
+        <span>WOL</span>
+      </button>
+      <button onclick="switchMode('split')" id="nav-split" class="nav-btn hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900" title="Baca EPUB di kiri & Buka WOL/JW.ORG di kanan">
+        <i data-lucide="columns-2" class="w-4 h-4"></i>
+        <span>Split-View</span>
+      </button>
+    </nav>
+
+    <!-- Upload EPUB Button -->
+    <div class="flex items-center gap-2">
+      <label for="epub-upload-input" class="cursor-pointer inline-flex items-center gap-1.5 bg-[#3b5998] hover:bg-[#2c4373] active:scale-[0.99] text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl shadow-sm transition">
+        <i data-lucide="folder-Input" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">Muat EPUB</span>
+      </label>
+      <input id="epub-upload-input" type="file" accept=".epub,application/epub+zip" multiple class="hidden" onchange="handleEpubFiles(this.files)" />
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 flex overflow-hidden relative">
+
+    <!-- ========================================== -->
+    <!-- 1. LIBRARY PUBLIKASI EPUB                  -->
+    <!-- ========================================== -->
+    <section id="view-library" class="w-full h-full overflow-y-auto p-4 sm:p-6 lg:p-8 select-text">
+      <div class="max-w-7xl mx-auto space-y-6">
+
+        <!-- Hero Dropzone & Quick JW/WOL Bar -->
+        <div id="drop-zone" class="relative rounded-2xl bg-gradient-to-r from-[#23355b] via-[#2f477a] to-[#3b5998] text-white p-6 sm:p-7 overflow-hidden shadow-md transition-all">
+          <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div class="space-y-2.5 max-w-2xl">
+              <div class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-white/15 text-blue-100">
+                <i data-lucide="book-marked" class="w-3.5 h-3.5"></i>
+                Ruang Pelajaran Pribadi &amp; Persiapan Perhimpunan
+              </div>
+              <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Perpustakaan Publikasi EPUB</h1>
+              <p class="text-blue-100 text-xs sm:text-sm leading-relaxed">
+                Tarik &amp; lepaskan file <code class="bg-white/15 px-1.5 py-0.5 rounded text-white">.epub</code> yang diunduh dari <strong>jw.org</strong> (Alkitab, <em>Menara Pengawal</em>, <em>Sadarlah!</em>, <em>Buku Kerja Perhimpunan</em>, atau Buku Pelajaran). Mendukung klik pop-up ayat kutipan serta pencarian berdampingan dengan <strong>wol.jw.org</strong>.
+              </p>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button onclick="openDailyTextInWol()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-[#23355b] hover:bg-blue-50 text-xs font-semibold shadow-sm transition">
+                  <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
+                  Ayat Harian (WOL)
+                </button>
+                <button onclick="openJwDownloadPortal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-semibold transition">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  Unduh File EPUB di JW.ORG
+                </button>
+              </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="grid grid-cols-3 gap-3 shrink-0">
+              <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-xl px-4 py-3 text-center">
+                <div id="stat-total" class="text-2xl font-bold">0</div>
+                <div class="text-[11px] text-blue-100">Publikasi</div>
+              </div>
+              <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-xl px-4 py-3 text-center">
+                <div id="stat-reading" class="text-2xl font-bold">0</div>
+                <div class="text-[11px] text-blue-100">Dipelajari</div>
+              </div>
+              <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-xl px-4 py-3 text-center">
+                <div id="stat-notes" class="text-2xl font-bold">0</div>
+                <div class="text-[11px] text-blue-100">Stabilo/Catatan</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter Kategori Publikasi & Pencarian -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center gap-1 overflow-x-auto pb-1 md:pb-0">
+            <button onclick="setLibraryFilter('all')" data-filter="all" class="lib-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-[#3b5998]">Semua</button>
+            <button onclick="setLibraryFilter('reading')" data-filter="reading" class="lib-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Sedang Dipelajari</button>
+            <button onclick="setLibraryFilter('alkitab')" data-filter="alkitab" class="lib-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Alkitab</button>
+            <button onclick="setLibraryFilter('buku')" data-filter="buku" class="lib-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Buku &amp; Brosur</button>
+            <button onclick="setLibraryFilter('majalah')" data-filter="majalah" class="lib-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Majalah</button>
+            <button onclick="setLibraryFilter('perhimpunan')" data-filter="perhimpunan" class="lib-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Perhimpunan</button>
+            <button onclick="setLibraryFilter('favorite')" data-filter="favorite" class="lib-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Favorit</button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1 md:w-64">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="library-search" type="text" oninput="renderLibrary()" placeholder="Cari publikasi..." class="w-full pl-9 pr-3 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-[#3b5998]" />
+            </div>
+
+            <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+              <button onclick="setLibraryLayout('grid')" id="layout-grid-btn" class="p-1.5 rounded-md bg-white shadow-sm text-[#3b5998]"><i data-lucide="layout-grid" class="w-4 h-4"></i></button>
+              <button onclick="setLibraryLayout('list')" id="layout-list-btn" class="p-1.5 rounded-md text-slate-500"><i data-lucide="list" class="w-4 h-4"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grid Publikasi -->
+        <div id="library-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5 pb-10"></div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 2. PEMBACA EPUB JW                         -->
+    <!-- ========================================== -->
+    <section id="view-reader" class="hidden h-full flex-col flex-1 border-r border-slate-200 relative overflow-hidden select-text">
+
+      <!-- Reader Toolbar -->
+      <div class="h-12 bg-white border-b border-slate-200 px-3 flex items-center justify-between gap-2 shrink-0 z-20">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <button onclick="toggleReaderDrawer()" class="p-2 rounded-lg hover:bg-slate-100 text-slate-700" title="Daftar Isi, Bookmark & Catatan Pelajaran">
+            <i data-lucide="panel-left" class="w-4 h-4"></i>
+          </button>
+          <div class="truncate">
+            <div id="reader-book-title" class="text-xs sm:text-sm font-semibold text-slate-800 truncate">Pilih Publikasi</div>
+            <div id="reader-chapter-label" class="text-[11px] text-slate-400 truncate">Belum ada publikasi aktif</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <button onclick="addBookmarkCurrent()" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600" title="Simpan Bookmark Bab Ini">
+            <i data-lucide="bookmark-plus" class="w-4 h-4"></i>
+          </button>
+          <button onclick="openReaderDrawerTab('notes')" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600" title="Lihat Stabilo & Catatan Pelajaran">
+            <i data-lucide="highlighter" class="w-4 h-4"></i>
+          </button>
+          <button onclick="openReaderDrawerTab('search')" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600" title="Cari Kata di Publikasi Ini">
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </button>
+          <button onclick="toggleTTS()" id="btn-tts" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600" title="Bacakan Suara (Text-to-Speech)">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+          </button>
+          <button onclick="toggleReaderSettings()" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600" title="Pengaturan Huruf & Tema">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          </button>
+          <button onclick="switchMode(appState.mode === 'split' ? 'reader' : 'split')" class="hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-[#3b5998] hover:bg-blue-100 ml-1" title="Buka WOL / JW.ORG di Sebelah Kanan">
+            <i data-lucide="columns-2" class="w-3.5 h-3.5"></i>
+            <span>WOL</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Left Drawer (Daftar Isi, Bookmark, Catatan Pelajaran, Cari) -->
+      <aside id="reader-drawer" class="hidden absolute top-12 bottom-0 left-0 w-80 max-w-[92%] bg-white border-r border-slate-200 shadow-xl z-30 flex flex-col">
+        <div class="flex border-b border-slate-200 text-xs font-semibold">
+          <button onclick="openReaderDrawerTab('toc')" data-dtab="toc" class="drawer-tab flex-1 py-2.5 border-b-2 border-[#3b5998] text-[#3b5998]">Daftar Isi</button>
+          <button onclick="openReaderDrawerTab('notes')" data-dtab="notes" class="drawer-tab flex-1 py-2.5 border-b-2 border-transparent text-slate-500">Catatan</button>
+          <button onclick="openReaderDrawerTab('bookmarks')" data-dtab="bookmarks" class="drawer-tab flex-1 py-2.5 border-b-2 border-transparent text-slate-500">Markah</button>
+          <button onclick="openReaderDrawerTab('search')" data-dtab="search" class="drawer-tab flex-1 py-2.5 border-b-2 border-transparent text-slate-500">Cari</button>
+        </div>
+        <div id="reader-drawer-body" class="flex-1 overflow-y-auto p-3 space-y-1.5 text-sm"></div>
+      </aside>
+
+      <!-- Settings Popover -->
+      <div id="reader-settings-popover" class="hidden absolute top-14 right-3 w-72 bg-white border border-slate-200 rounded-2xl shadow-2xl p-4 z-30 space-y-4 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-slate-800 text-sm">Tampilan Baca</span>
+          <button onclick="toggleReaderSettings()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="font-semibold text-slate-500">Tema Warna</label>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button onclick="updateReaderPref('theme','theme-light')" class="py-2 rounded-lg border border-slate-300 bg-white text-slate-800 font-medium">Terang</button>
+            <button onclick="updateReaderPref('theme','theme-sepia')" class="py-2 rounded-lg border border-amber-300 bg-[#f6efe2] text-[#3b2f20] font-medium">Sepia</button>
+            <button onclick="updateReaderPref('theme','theme-dark')" class="py-2 rounded-lg border border-slate-700 bg-[#151a24] text-slate-200 font-medium">Gelap</button>
+            <button onclick="updateReaderPref('theme','theme-amoled')" class="py-2 rounded-lg border border-zinc-700 bg-black text-zinc-200 font-medium">Malam</button>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="font-semibold text-slate-500">Jenis Huruf</label>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="updateReaderPref('font', `'Lora', Georgia, serif`)" class="py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 font-serif">Serif</button>
+            <button onclick="updateReaderPref('font', `'Inter', sans-serif`)" class="py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 font-sans">Sans</button>
+            <button onclick="updateReaderPref('font', `'JetBrains Mono', monospace`)" class="py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 font-mono">Mono</button>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between">
+            <label class="font-semibold text-slate-500">Ukuran Teks</label>
+            <span id="pref-size-label" class="text-[#3b5998] font-semibold">18px</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="changeFontSize(-2)" class="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold">A-</button>
+            <button onclick="changeFontSize(2)" class="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold">A+</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="space-y-1">
+            <label class="font-semibold text-slate-500">Spasi Baris</label>
+            <select onchange="updateReaderPref('lh', this.value)" class="w-full p-1.5 rounded-lg border border-slate-200 bg-slate-50">
+              <option value="1.55">Rapat</option>
+              <option value="1.85" selected>Normal</option>
+              <option value="2.15">Lega</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label class="font-semibold text-slate-500">Alur Baca</label>
+            <select onchange="updateReaderPref('flow', this.value)" class="w-full p-1.5 rounded-lg border border-slate-200 bg-slate-50">
+              <option value="scroll">Gulir Bab</option>
+              <option value="paginated">Per Halaman</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <label class="font-semibold text-slate-500">Lebar Kolom</label>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="updateReaderPref('maxw', '580px')" class="py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50">Fokus</button>
+            <button onclick="updateReaderPref('maxw', '720px')" class="py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50">Normal</button>
+            <button onclick="updateReaderPref('maxw', '920px')" class="py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50">Lebar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Selection Toolbar (Stabilo Jawaban & Cari Ayat di WOL) -->
+      <div id="selection-toolbar" class="hidden fixed z-50 bg-slate-900 text-white rounded-xl shadow-2xl px-2.5 py-1.5 items-center gap-1.5 text-xs border border-slate-700">
+        <button onclick="saveSelectionHighlight('yellow', false)" class="w-5 h-5 rounded-full bg-yellow-400 hover:scale-110 transition" title="Kuning: Jawaban Pokok"></button>
+        <button onclick="saveSelectionHighlight('green', false)" class="w-5 h-5 rounded-full bg-emerald-400 hover:scale-110 transition" title="Hijau: Ayat Pendukung"></button>
+        <button onclick="saveSelectionHighlight('blue', false)" class="w-5 h-5 rounded-full bg-sky-400 hover:scale-110 transition" title="Biru: Penerapan Pribadi"></button>
+        <button onclick="saveSelectionHighlight('purple', true)" class="px-1.5 py-1 rounded-lg bg-purple-500/30 hover:bg-purple-500/50 text-purple-200 font-medium" title="Stabilo + Tulis Catatan">+Catatan</button>
+        <span class="w-px h-4 bg-slate-700 mx-0.5"></span>
+        <button onclick="lookupSelectionInWol(false)" class="px-2 py-1 rounded-lg bg-[#3b5998] hover:bg-[#4c70ba] flex items-center gap-1 font-semibold" title="Cari Ayat/Topik di WOL (Split-View)">
+          <i data-lucide="search" class="w-3.5 h-3.5"></i> WOL
+        </button>
+        <button onclick="lookupSelectionInWol(true)" class="px-2 py-1 rounded-lg hover:bg-slate-800 flex items-center gap-1 font-medium" title="Buka di Jendela Pendamping WOL Asli">
+          <i data-lucide="external-link" class="w-3.5 h-3.5 text-sky-300"></i> Pop-up WOL
+        </button>
+      </div>
+
+      <!-- Main Reading Canvas -->
+      <div id="reader-viewport" class="theme-light flex-1 overflow-y-auto px-5 sm:px-10 py-8" onmouseup="handleReaderTextSelection()">
+        <article id="reader-article"></article>
+      </div>
+
+      <!-- Pop-up Modal Ayat Kutipan / Catatan Kaki Internal EPUB JW -->
+      <div id="epub-ref-modal" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-[1px] z-40 items-center justify-center p-4" onclick="if(event.target===this)closeRefModal()">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden flex flex-col max-h-[80%]">
+          <div class="px-4 py-3 bg-[#3b5998] text-white flex items-center justify-between">
+            <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold">
+              <i data-lucide="book-open" class="w-4 h-4"></i>
+              <span id="ref-modal-title">Kutipan Ayat / Catatan Referensi</span>
+            </div>
+            <button onclick="closeRefModal()" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <div id="ref-modal-body" class="p-5 overflow-y-auto text-sm leading-relaxed text-slate-800 space-y-2 font-serif"></div>
+          <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 text-xs">
+            <button id="ref-modal-wol-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#3b5998] hover:bg-[#2c4373] text-white font-semibold">
+              <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+              Buka di WOL.JW.ORG
+            </button>
+            <button onclick="closeRefModal()" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium">Tutup</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Navigasi Bab -->
+      <footer class="h-12 bg-white border-t border-slate-200 px-4 flex items-center justify-between text-xs shrink-0 z-20">
+        <button onclick="readerPrev()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          <span>Sebelumnya</span>
+        </button>
+
+        <div class="flex flex-col items-center">
+          <span id="reader-progress-text" class="font-semibold text-slate-700">0%</span>
+          <div class="w-28 sm:w-44 h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1">
+            <div id="reader-progress-bar" class="h-full bg-[#3b5998] transition-all" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <button onclick="readerNext()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#3b5998] hover:bg-[#2c4373] text-white font-medium transition">
+          <span>Selanjutnya</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </footer>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 3. PERAMBAN KHUSUS WOL.JW.ORG & JW.ORG     -->
+    <!-- ========================================== -->
+    <section id="view-browser" class="hidden h-full flex-col flex-1 bg-white overflow-hidden select-text">
+
+      <!-- Multi-Tab Bar -->
+      <div class="h-10 bg-slate-100 border-b border-slate-200 px-2 flex items-center gap-1 overflow-x-auto shrink-0">
+        <div id="browser-tabs-list" class="flex items-center gap-1"></div>
+        <button onclick="createBrowserTab()" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-600 shrink-0" title="Tab Baru WOL / JW.ORG">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Address & Search Bar Khusus JW/WOL -->
+      <div class="bg-white border-b border-slate-200 p-2 flex flex-wrap items-center gap-1.5 shrink-0">
+        <div class="flex items-center gap-0.5">
+          <button onclick="browserGoBack()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600" title="Kembali"><i data-lucide="arrow-left" class="w-4 h-4"></i></button>
+          <button onclick="browserGoForward()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600" title="Maju"><i data-lucide="arrow-right" class="w-4 h-4"></i></button>
+          <button onclick="browserReload()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600" title="Muat Ulang"><i data-lucide="rotate-cw" class="w-4 h-4"></i></button>
+          <button onclick="browserGoHome()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600" title="Beranda Portal WOL & JW.ORG"><i data-lucide="home" class="w-4 h-4"></i></button>
+        </div>
+
+        <!-- Sumber Pencarian (Hanya WOL & JW.ORG) -->
+        <select id="browser-source-select" class="text-xs font-semibold bg-blue-50 border border-blue-200 rounded-xl px-2.5 py-2 text-[#2c4373] focus:outline-none">
+          <option value="wol-id">WOL Indonesia (wol.jw.org/id)</option>
+          <option value="jw-id">JW.ORG Indonesia (jw.org/id)</option>
+          <option value="wol-en">WOL English (wol.jw.org/en)</option>
+        </select>
+
+        <!-- Input Ayat / Topik / URL wol.jw.org atau jw.org -->
+        <form onsubmit="handleBrowserSubmit(event)" class="flex-1 min-w-[180px] flex items-center relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3"></i>
+          <input id="browser-url-input" type="text" placeholder="Ketik ayat (mis. Mazmur 83:18), topik, atau URL wol.jw.org / jw.org..." class="w-full pl-9 pr-20 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-[#3b5998]" />
+          <button type="submit" class="absolute right-1.5 px-2.5 py-1 rounded-lg bg-[#3b5998] hover:bg-[#2c4373] text-white text-xs font-semibold">
+            Buka
+          </button>
+        </form>
+
+        <!-- Mode Tampilan & Jendela Pendamping -->
+        <div class="flex items-center gap-1">
+          <button onclick="toggleBrowserDisplayMode()" id="btn-render-mode" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition flex items-center gap-1" title="Ganti antara Mode Baca Internal dan Mode Iframe">
+            <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i>
+            <span id="render-mode-label">Mode Baca</span>
+          </button>
+          <button onclick="openCompanionJwWindow()" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-[#3b5998] text-white hover:bg-[#2c4373] transition flex items-center gap-1 shadow-sm" title="Buka halaman wol.jw.org / jw.org asli secara utuh di jendela pendamping kanan (audio, video & unduh EPUB berfungsi penuh)">
+            <i data-lucide="picture-in-picture-2" class="w-3.5 h-3.5"></i>
+            <span>Jendela Asli</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Pintasan Khusus WOL & JW.ORG -->
+      <div class="bg-slate-50 border-b border-slate-200 px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto text-[11px] shrink-0">
+        <span class="text-slate-400 font-semibold shrink-0">Pintasan JW:</span>
+        <button onclick="openQuickJwLink('wol-home')" class="px-2.5 py-0.5 rounded-lg bg-white border border-slate-200 hover:border-[#3b5998] text-slate-700 font-medium shrink-0">Beranda WOL</button>
+        <button onclick="openDailyTextInWol()" class="px-2.5 py-0.5 rounded-lg bg-white border border-slate-200 hover:border-[#3b5998] text-slate-700 font-medium shrink-0">Ayat Harian</button>
+        <button onclick="openQuickJwLink('wol-bible')" class="px-2.5 py-0.5 rounded-lg bg-white border border-slate-200 hover:border-[#3b5998] text-slate-700 font-medium shrink-0">Alkitab Online (NWT)</button>
+        <button onclick="openQuickJwLink('jw-library')" class="px-2.5 py-0.5 rounded-lg bg-white border border-slate-200 hover:border-[#3b5998] text-slate-700 font-medium shrink-0">Perpustakaan JW.ORG (Unduh EPUB)</button>
+        <button onclick="openQuickJwLink('jw-magazines')" class="px-2.5 py-0.5 rounded-lg bg-white border border-slate-200 hover:border-[#3b5998] text-slate-700 font-medium shrink-0">Menara Pengawal &amp; Sadarlah!</button>
+        <button onclick="openQuickJwLink('jw-workbook')" class="px-2.5 py-0.5 rounded-lg bg-white border border-slate-200 hover:border-[#3b5998] text-slate-700 font-medium shrink-0">Buku Kerja Perhimpunan</button>
+      </div>
+
+      <!-- Browser Viewport -->
+      <div id="browser-viewport" class="flex-1 relative overflow-y-auto bg-slate-50"></div>
+    </section>
+
+  </main>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- LOADING OVERLAY -->
+  <div id="loading-overlay" class="hidden fixed inset-0 bg-slate-900/55 backdrop-blur-sm z-50 items-center justify-center">
+    <div class="bg-white rounded-2xl p-6 shadow-2xl max-w-sm w-full mx-4 text-center space-y-3">
+      <div class="w-11 h-11 border-4 border-[#3b5998] border-t-transparent rounded-full animate-spin mx-auto"></div>
+      <div id="loading-title" class="font-bold text-slate-800">Memuat Publikasi EPUB...</div>
+      <p id="loading-subtitle" class="text-xs text-slate-500">Mengekstrak bab, daftar isi, gambar, serta indeks ayat kutipan.</p>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- APPLICATION SCRIPT                                       -->
+  <!-- ======================================================== -->
+  <script>
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    const DB_NAME = 'PustakaJW_EPUB_DB_v1';
+    const STORE_BOOKS = 'publications';
+
+    const appState = {
+      mode: 'library',
+      books: [],
+      libraryFilter: 'all',
+      libraryLayout: 'grid',
+      activeBookId: null,
+      currentChapterIndex: 0,
+      currentPageIndex: 0,
+      paginatedPages: [],
+      drawerOpen: false,
+      drawerTab: 'toc',
+      ttsSpeaking: false,
+      prefs: {
+        theme: 'theme-light',
+        font: "'Lora', Georgia, serif",
+        size: 18,
+        lh: '1.85',
+        maxw: '720px',
+        flow: 'scroll'
+      },
+      browserDisplayMode: 'reader', // 'reader' (Mode Baca Internal) | 'iframe'
+      tabs: [],
+      activeTabId: null
+    };
+
+    // ==========================================================
+    // 1. INDEXED-DB STORAGE
+    // ==========================================================
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_BOOKS)) {
+            db.createObjectStore(STORE_BOOKS, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbGetAllBooks() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_BOOKS, 'readonly');
+        const req = tx.objectStore(STORE_BOOKS).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbSaveBook(book) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_BOOKS, 'readwrite');
+        tx.objectStore(STORE_BOOKS).put(book);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function dbDeleteBook(id) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_BOOKS, 'readwrite');
+        tx.objectStore(STORE_BOOKS).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    // ==========================================================
+    // 2. PANDUAN AWAL KHUSUS PUBLIKASI EPUB JW & WOL
+    // ==========================================================
+    function getStarterGuideBook() {
+      return [
+        {
+          id: 'panduan-studi-epub-jw',
+          title: 'Panduan Menggunakan Pembaca EPUB JW & WOL',
+          author: 'Panduan Aplikasi',
+          category: 'buku',
+          coverGradient: 'from-[#23355b] via-[#2f477a] to-[#3b5998]',
+          cover: null,
+          favorite: true,
+          progress: 50,
+          currentChapter: 0,
+          addedAt: Date.now(),
+          bookmarks: [],
+          highlights: [
+            {
+              id: 'hl-guide-1',
+              chapterIndex: 0,
+              text: 'Klik tautan ayat Alkitab di dalam file EPUB untuk membuka pop-up bunyi ayat tanpa berpindah halaman',
+              color: 'yellow',
+              note: 'Sangat membantu saat mempelajari Menara Pengawal atau buku pelajaran.',
+              createdAt: Date.now()
+            }
+          ],
+          auxHtmlMap: {
+            'extracted-demo.xhtml': `<div id="ayat1"><p><strong>Mazmur 83:18</strong> — ”Supaya orang tahu bahwa Engkau, yang bernama Yehuwa, Engkau sajalah Yang Mahatinggi atas seluruh bumi.”</p></div>`
+          },
+          chapters: [
+            {
+              title: '1. Cara Memuat & Mempelajari File EPUB dari JW.ORG',
+              path: 'bab1.xhtml',
+              html: `
+                <h1>1. Cara Memuat &amp; Mempelajari File EPUB dari JW.ORG</h1>
+                <p>Aplikasi ini dirancang khusus untuk membaca publikasi berformat <code>.epub</code> yang diunduh dari <strong>jw.org</strong> sekaligus membuka referensi di <strong>wol.jw.org</strong>.</p>
+                <blockquote>Klik tautan ayat Alkitab di dalam file EPUB untuk membuka pop-up bunyi ayat tanpa berpindah halaman.</blockquote>
+                <h2>Coba Fitur Pop-up Ayat Kutipan</h2>
+                <p>Dalam file EPUB dari <em>jw.org</em>, ayat-ayat yang dikutip biasanya tertaut ke bagian referensi di dalam EPUB. Cobalah mengeklik contoh tautan ayat ini: <a href="#" data-epub-path="extracted-demo.xhtml" data-epub-hash="ayat1">Baca Mazmur 83:18</a>. Sebuah jendela pop-up akan menampilkan teks ayat tersebut lengkap dengan tombol untuk membukanya di <strong>WOL</strong>.</p>
+                <h2>Stabilo Warna untuk Persiapan Pelajaran</h2>
+                <p>Blok atau seleksi kalimat mana pun pada bacaan, lalu pilih warna stabilo sesuai kebutuhan persiapan Anda:</p>
+                <ul>
+                  <li><strong>Kuning:</strong> Jawaban pokok paragraf.</li>
+                  <li><strong>Hijau:</strong> Ayat Alkitab pendukung atau penjelasan kata kunci.</li>
+                  <li><strong>Biru:</strong> Penerapan pribadi dalam pelayanan atau kehidupan sehari-hari.</li>
+                  <li><strong>+Catatan (Ungu):</strong> Menyimpan komentar singkat Anda (dapat diekspor ke file teks dari panel <em>Catatan</em> di sebelah kiri).</li>
+                </ul>
+              `
+            },
+            {
+              title: '2. Cara Membuka WOL.JW.ORG & JW.ORG Berdampingan',
+              path: 'bab2.xhtml',
+              html: `
+                <h1>2. Cara Membuka WOL.JW.ORG &amp; JW.ORG Berdampingan</h1>
+                <p>Demi keamanan pengguna, situs resmi <code>jw.org</code> dan <code>wol.jw.org</code> umumnya menerapkan kebijakan keamanan browser (<code>X-Frame-Options</code>) yang menolak pemuatan halaman secara mentah di dalam bingkai <code>iframe</code> lokal. Karena itu, aplikasi ini menyediakan dua cara praktis yang saling melengkapi:</p>
+                <ol>
+                  <li><strong>Mode Baca Internal (Split-View):</strong> Menampilkan teks bersih dari halaman <code>wol.jw.org</code> dan <code>jw.org</code> langsung di panel sebelah kanan buku Anda, lengkap dengan pencarian ayat bahasa Indonesia (<code>lp-in</code>) dan tautan artikel yang dapat diklik.</li>
+                  <li><strong>Tombol ”Jendela Asli” (Pendamping Kanan):</strong> Membuka jendela resmi <code>wol.jw.org</code> atau <code>jw.org</code> yang diposisikan rapi di sisi kanan layar Anda. Gunakan mode ini jika Anda ingin memutar audio/video atau mengunduh file <code>.epub</code> baru dari <em>jw.org</em> lalu langsung menariknya ke aplikasi ini.</li>
+                </ol>
+                <p>Anda dapat menghapus buku panduan ini kapan saja menggunakan ikon tempat sampah di halaman <strong>Publikasi</strong>.</p>
+              `
+            }
+          ]
+        }
+      ];
+    }
+
+    // ==========================================================
+    // 3. PARSER EPUB KHUSUS STRUKTUR PUBLIKASI JW.ORG
+    // ==========================================================
+    function detectJwCategory(filename, title) {
+      const combined = `${filename} ${title}`.toLowerCase();
+      if (/\b(nwt|bi12|bi8|alkitab|kitab suci|terjemahan dunia baru)\b/.test(combined)) return 'alkitab';
+      if (/\b(mwb|buku kerja|perhimpunan|hidup dan pelayanan|nyanyian|sjj|sn)\b/.test(combined)) return 'perhimpunan';
+      if (/(^|[\s_-])(w|wp|g)_|\b(menara pengawal|sadarlah|watchtower|awake)\b/.test(combined)) return 'majalah';
+      return 'buku';
+    }
+
+    function resolveZipPath(baseDir, relativeHref) {
+      if (!relativeHref) return '';
+      const cleanHref = decodeURIComponent(relativeHref.split('#')[0].split('?')[0]);
+      if (cleanHref.startsWith('/')) return cleanHref.slice(1);
+      const stack = baseDir ? baseDir.split('/').filter(Boolean) : [];
+      const parts = cleanHref.split('/');
+      for (const part of parts) {
+        if (!part || part === '.') continue;
+        if (part === '..') stack.pop();
+        else stack.push(part);
+      }
+      return stack.join('/');
+    }
+
+    function findZipEntry(zip, targetPath) {
+      if (!targetPath) return null;
+      let file = zip.file(targetPath);
+      if (file) return file;
+      const lower = targetPath.toLowerCase();
+      const matchedKey = Object.keys(zip.files).find(k => k.toLowerCase() === lower);
+      return matchedKey ? zip.file(matchedKey) : null;
+    }
+
+    function guessMimeType(filename) {
+      const ext = (filename.split('.').pop() || '').toLowerCase();
+      const map = {
+        jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+        gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml'
+      };
+      return map[ext] || 'image/png';
+    }
+
+    async function handleEpubFiles(fileList) {
+      if (!fileList || !fileList.length) return;
+      if (!window.JSZip) {
+        showToast('Pustaka JSZip belum siap. Pastikan koneksi internet aktif saat pertama membuka file.', 'error');
+        return;
+      }
+      showLoading(true, 'Memuat Publikasi EPUB...', 'Mengekstrak daftar isi, bab, gambar, dan indeks ayat kutipan...');
+
+      let lastId = null;
+      for (const file of Array.from(fileList)) {
+        try {
+          const buffer = await file.arrayBuffer();
+          const book = await parseJwEpubBuffer(buffer, file.name);
+          await dbSaveBook(book);
+          appState.books.unshift(book);
+          lastId = book.id;
+          showToast(`Publikasi "${book.title}" siap dibaca`, 'success');
+        } catch (err) {
+          console.error('EPUB Error:', err);
+          showToast(`Gagal memuat ${file.name}: ${err.message}`, 'error');
+        }
+      }
+
+      showLoading(false);
+      document.getElementById('epub-upload-input').value = '';
+      renderLibrary();
+      if (lastId) openBookInReader(lastId);
+    }
+
+    async function cleanEpubXhtmlDocument(rawHtml, chapterPath, zip, imageCache) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(rawHtml, 'text/html');
+      const chapterDir = chapterPath.includes('/') ? chapterPath.substring(0, chapterPath.lastIndexOf('/')) : '';
+
+      doc.querySelectorAll('script, style, link, iframe, object').forEach(n => n.remove());
+
+      // Embed internal images
+      const imgNodes = Array.from(doc.querySelectorAll('img, image'));
+      for (const img of imgNodes) {
+        const srcAttr = img.getAttribute('src') || img.getAttribute('xlink:href') || img.getAttribute('href');
+        if (!srcAttr || srcAttr.startsWith('data:') || srcAttr.startsWith('http')) continue;
+        const imgZipPath = resolveZipPath(chapterDir, srcAttr);
+        if (!imageCache[imgZipPath]) {
+          const imgEntry = findZipEntry(zip, imgZipPath);
+          if (imgEntry) {
+            const b64 = await imgEntry.async('base64');
+            imageCache[imgZipPath] = `data:${guessMimeType(imgZipPath)};base64,${b64}`;
+          }
+        }
+        if (imageCache[imgZipPath]) {
+          if (img.tagName.toLowerCase() === 'image') {
+            img.setAttribute('href', imageCache[imgZipPath]);
+            img.removeAttribute('xlink:href');
+          } else {
+            img.setAttribute('src', imageCache[imgZipPath]);
+          }
+        }
+      }
+
+      // Preserve target file + hash anchor for JW EPUB scripture popups & chapter links
+      doc.querySelectorAll('a[href]').forEach(a => {
+        const rawHref = a.getAttribute('href');
+        if (!rawHref || rawHref.startsWith('mailto:')) return;
+        if (rawHref.startsWith('http://') || rawHref.startsWith('https://')) return;
+
+        const [filePart, hashPart] = rawHref.split('#');
+        const resolvedPath = filePart ? resolveZipPath(chapterDir, filePart) : chapterPath;
+        a.setAttribute('data-epub-path', resolvedPath);
+        if (hashPart) {
+          a.setAttribute('data-epub-hash', decodeURIComponent(hashPart));
+        }
+        a.setAttribute('href', '#');
+      });
+
+      return doc;
+    }
+
+    async function parseJwEpubBuffer(buffer, fallbackFilename) {
+      const zip = await JSZip.loadAsync(buffer);
+      const parser = new DOMParser();
+
+      const containerEntry = findZipEntry(zip, 'META-INF/container.xml');
+      if (!containerEntry) throw new Error('container.xml tidak ditemukan.');
+      const containerDoc = parser.parseFromString(await containerEntry.async('text'), 'application/xml');
+      const rootfileEl = containerDoc.querySelector('rootfile');
+      if (!rootfileEl) throw new Error('File OPF tidak ditemukan.');
+
+      const opfPath = rootfileEl.getAttribute('full-path');
+      const opfDir = opfPath.includes('/') ? opfPath.substring(0, opfPath.lastIndexOf('/')) : '';
+
+      const opfEntry = findZipEntry(zip, opfPath);
+      if (!opfEntry) throw new Error('Dokumen OPF gagal dibuka.');
+      const opfDoc = parser.parseFromString(await opfEntry.async('text'), 'application/xml');
+
+      const getMetaText = (localName) => {
+        const els = Array.from(opfDoc.getElementsByTagName('*'));
+        const match = els.find(el => el.localName && el.localName.toLowerCase() === localName);
+        return match ? match.textContent.trim() : '';
+      };
+
+      const title = getMetaText('title') || fallbackFilename.replace(/\.epub$/i, '');
+      const author = getMetaText('creator') || getMetaText('publisher') || 'Watch Tower Bible and Tract Society';
+
+      // Build Manifest
+      const manifest = {};
+      Array.from(opfDoc.getElementsByTagName('*'))
+        .filter(el => el.localName === 'item')
+        .forEach(item => {
+          const id = item.getAttribute('id');
+          const href = item.getAttribute('href');
+          const mediaType = item.getAttribute('media-type') || '';
+          const properties = item.getAttribute('properties') || '';
+          if (id && href) manifest[id] = { id, href, mediaType, properties };
+        });
+
+      // Cover Extraction
+      let coverDataUrl = null;
+      let coverItem = Object.values(manifest).find(m => m.properties.includes('cover-image'));
+      if (!coverItem) {
+        const coverMeta = Array.from(opfDoc.querySelectorAll('meta')).find(m => m.getAttribute('name') === 'cover');
+        if (coverMeta && manifest[coverMeta.getAttribute('content')]) {
+          coverItem = manifest[coverMeta.getAttribute('content')];
+        }
+      }
+      if (!coverItem) {
+        coverItem = Object.values(manifest).find(m => m.mediaType.startsWith('image/') && /cover/i.test(m.id + m.href));
+      }
+      if (coverItem && coverItem.mediaType.startsWith('image/')) {
+        const coverEntry = findZipEntry(zip, resolveZipPath(opfDir, coverItem.href));
+        if (coverEntry) {
+          const b64 = await coverEntry.async('base64');
+          coverDataUrl = `data:${coverItem.mediaType};base64,${b64}`;
+        }
+      }
+
+      // TOC Labels (EPUB3 Nav / NCX)
+      const tocLabelMap = {};
+      const navItem = Object.values(manifest).find(m => m.properties.includes('nav'));
+      const ncxItem = Object.values(manifest).find(m => m.mediaType.includes('dtbncx') || m.href.endsWith('.ncx'));
+
+      if (navItem) {
+        const navFull = resolveZipPath(opfDir, navItem.href);
+        const navDir = navFull.includes('/') ? navFull.substring(0, navFull.lastIndexOf('/')) : '';
+        const navEntry = findZipEntry(zip, navFull);
+        if (navEntry) {
+          const navDoc = parser.parseFromString(await navEntry.async('text'), 'text/html');
+          navDoc.querySelectorAll('nav a[href]').forEach(a => {
+            const target = resolveZipPath(navDir, a.getAttribute('href'));
+            if (target && a.textContent.trim() && !tocLabelMap[target]) {
+              tocLabelMap[target] = a.textContent.trim();
+            }
+          });
+        }
+      } else if (ncxItem) {
+        const ncxFull = resolveZipPath(opfDir, ncxItem.href);
+        const ncxDir = ncxFull.includes('/') ? ncxFull.substring(0, ncxFull.lastIndexOf('/')) : '';
+        const ncxEntry = findZipEntry(zip, ncxFull);
+        if (ncxEntry) {
+          const ncxDoc = parser.parseFromString(await ncxEntry.async('text'), 'application/xml');
+          Array.from(ncxDoc.getElementsByTagName('*')).filter(el => el.localName === 'navPoint').forEach(np => {
+            const textEl = Array.from(np.getElementsByTagName('*')).find(e => e.localName === 'text');
+            const contentEl = Array.from(np.getElementsByTagName('*')).find(e => e.localName === 'content');
+            if (textEl && contentEl && contentEl.getAttribute('src')) {
+              const target = resolveZipPath(ncxDir, contentEl.getAttribute('src'));
+              if (target && !tocLabelMap[target]) tocLabelMap[target] = textEl.textContent.trim();
+            }
+          });
+        }
+      }
+
+      // Spine Items (separate main linear chapters vs auxiliary/extracted verse files)
+      const itemrefEls = Array.from(opfDoc.getElementsByTagName('*')).filter(el => el.localName === 'itemref');
+      const chapters = [];
+      const auxHtmlMap = {};
+      const processedPaths = new Set();
+      const imageCache = {};
+
+      for (const iref of itemrefEls) {
+        const idref = iref.getAttribute('idref');
+        const isLinearNo = (iref.getAttribute('linear') || '').toLowerCase() === 'no';
+        const item = manifest[idref];
+        if (!item) continue;
+
+        const chapterPath = resolveZipPath(opfDir, item.href);
+        const entry = findZipEntry(zip, chapterPath);
+        if (!entry) continue;
+
+        processedPaths.add(chapterPath);
+        const rawHtml = await entry.async('text');
+        const doc = await cleanEpubXhtmlDocument(rawHtml, chapterPath, zip, imageCache);
+        const bodyHtml = doc.body ? doc.body.innerHTML.trim() : '';
+        const plainText = doc.body ? doc.body.textContent.trim() : '';
+        if (!bodyHtml && !plainText) continue;
+
+        const isExtractedFile = /-extracted\./i.test(chapterPath) || isLinearNo;
+        if (isExtractedFile) {
+          auxHtmlMap[chapterPath] = bodyHtml;
+        } else {
+          const headingEl = doc.querySelector('h1, h2, h3, title');
+          const chapterTitle = tocLabelMap[chapterPath]
+            || (headingEl && headingEl.textContent.trim().slice(0, 95))
+            || `Bagian ${chapters.length + 1}`;
+          chapters.push({ title: chapterTitle, path: chapterPath, html: bodyHtml });
+        }
+      }
+
+      // Index remaining XHTML items in manifest (e.g. JW extracted scripture files not in linear spine)
+      for (const item of Object.values(manifest)) {
+        if (!/html|xml/i.test(item.mediaType) || item.properties.includes('nav')) continue;
+        const fullPath = resolveZipPath(opfDir, item.href);
+        if (processedPaths.has(fullPath) || fullPath.endsWith('.ncx')) continue;
+        const entry = findZipEntry(zip, fullPath);
+        if (!entry) continue;
+        const rawHtml = await entry.async('text');
+        const doc = await cleanEpubXhtmlDocument(rawHtml, fullPath, zip, imageCache);
+        if (doc.body && doc.body.innerHTML.trim()) {
+          auxHtmlMap[fullPath] = doc.body.innerHTML.trim();
+        }
+      }
+
+      // Fallback if all spine items had linear="no"
+      if (chapters.length === 0 && Object.keys(auxHtmlMap).length > 0) {
+        Object.entries(auxHtmlMap).forEach(([path, html], i) => {
+          chapters.push({ title: tocLabelMap[path] || `Bagian ${i + 1}`, path, html });
+        });
+      }
+
+      if (chapters.length === 0) {
+        throw new Error('Konten bacaan tidak ditemukan di dalam file EPUB ini.');
+      }
+
+      const category = detectJwCategory(fallbackFilename, title);
+      const categoryGradients = {
+        alkitab: 'from-slate-800 via-slate-900 to-zinc-950',
+        majalah: 'from-[#23355b] via-[#3b5998] to-sky-800',
+        perhimpunan: 'from-amber-800 via-amber-900 to-stone-900',
+        buku: 'from-[#2b4270] via-indigo-900 to-slate-900'
+      };
+
+      return {
+        id: 'jw-epub-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        title,
+        author,
+        category,
+        cover: coverDataUrl,
+        coverGradient: categoryGradients[category] || categoryGradients.buku,
+        favorite: false,
+        progress: 0,
+        currentChapter: 0,
+        addedAt: Date.now(),
+        bookmarks: [],
+        highlights: [],
+        auxHtmlMap,
+        chapters
+      };
+    }
+
+    // ==========================================================
+    // 4. PERPUSTAKAAN PUBLIKASI UI
+    // ==========================================================
+    const CATEGORY_LABELS = {
+      alkitab: 'Alkitab',
+      buku: 'Buku & Brosur',
+      majalah: 'Majalah',
+      perhimpunan: 'Perhimpunan'
+    };
+
+    function setLibraryFilter(filter) {
+      appState.libraryFilter = filter;
+      document.querySelectorAll('.lib-filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === filter;
+        btn.className = `lib-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+          active ? 'bg-blue-50 text-[#3b5998]' : 'text-slate-600 hover:bg-slate-100'
+        }`;
+      });
+      renderLibrary();
+    }
+
+    function setLibraryLayout(layout) {
+      appState.libraryLayout = layout;
+      document.getElementById('layout-grid-btn').className = layout === 'grid' ? 'p-1.5 rounded-md bg-white shadow-sm text-[#3b5998]' : 'p-1.5 rounded-md text-slate-500';
+      document.getElementById('layout-list-btn').className = layout === 'list' ? 'p-1.5 rounded-md bg-white shadow-sm text-[#3b5998]' : 'p-1.5 rounded-md text-slate-500';
+      renderLibrary();
+    }
+
+    function renderLibrary() {
+      const query = (document.getElementById('library-search').value || '').toLowerCase().trim();
+      const container = document.getElementById('library-grid');
+
+      document.getElementById('stat-total').textContent = appState.books.length;
+      document.getElementById('stat-reading').textContent = appState.books.filter(b => b.progress > 0 && b.progress < 100).length;
+      document.getElementById('stat-notes').textContent = appState.books.reduce((acc, b) => acc + (b.highlights?.length || 0), 0);
+
+      const filtered = appState.books.filter(b => {
+        if (query && !(`${b.title} ${b.author}`).toLowerCase().includes(query)) return false;
+        if (appState.libraryFilter === 'reading') return b.progress > 0 && b.progress < 100;
+        if (appState.libraryFilter === 'favorite') return !!b.favorite;
+        if (['alkitab', 'buku', 'majalah', 'perhimpunan'].includes(appState.libraryFilter)) {
+          return (b.category || 'buku') === appState.libraryFilter;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        container.className = 'py-14 text-center';
+        container.innerHTML = `
+          <div class="max-w-sm mx-auto space-y-3">
+            <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+              <i data-lucide="book-dashed" class="w-7 h-7"></i>
+            </div>
+            <h3 class="font-bold text-slate-700">Belum ada publikasi pada kategori ini</h3>
+            <p class="text-xs text-slate-500">Klik tombol <strong>Muat EPUB</strong> di kanan atas untuk membuka file EPUB yang diunduh dari jw.org.</p>
+          </div>
+        `;
+        refreshIcons();
+        return;
+      }
+
+      if (appState.libraryLayout === 'list') {
+        container.className = 'flex flex-col gap-3 pb-10';
+        container.innerHTML = filtered.map(book => `
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 flex items-center gap-4 hover:shadow-md transition">
+            <div onclick="openBookInReader('${book.id}')" class="cursor-pointer w-14 h-20 rounded-xl overflow-hidden shrink-0 bg-gradient-to-br ${book.coverGradient || 'from-[#23355b] to-slate-900'} flex items-center justify-center text-white font-serif font-bold text-xs p-1.5 text-center">
+              ${book.cover ? `<img src="${book.cover}" class="w-full h-full object-cover" alt=""/>` : escapeHtml(book.title.slice(0, 20))}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5 mb-0.5">
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-[#3b5998]">${CATEGORY_LABELS[book.category || 'buku']}</span>
+                <span class="text-[11px] text-slate-400">${book.chapters.length} Bagian</span>
+              </div>
+              <h3 onclick="openBookInReader('${book.id}')" class="font-bold text-slate-800 text-sm sm:text-base truncate cursor-pointer hover:text-[#3b5998]">${escapeHtml(book.title)}</h3>
+              <div class="flex items-center gap-2 mt-2 max-w-xs">
+                <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-[#3b5998]" style="width:${book.progress || 0}%"></div>
+                </div>
+                <span class="text-[11px] font-semibold text-slate-500">${book.progress || 0}%</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button onclick="changeBookCategory('${book.id}')" class="p-2 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700" title="Ubah Kategori">
+                <i data-lucide="tag" class="w-4 h-4"></i>
+              </button>
+              <button onclick="toggleFavoriteBook('${book.id}')" class="p-2 rounded-lg hover:bg-slate-100 ${book.favorite ? 'text-rose-500' : 'text-slate-400'}" title="Favorit">
+                <i data-lucide="heart" class="w-4 h-4 ${book.favorite ? 'fill-current' : ''}"></i>
+              </button>
+              <button onclick="openBookInReader('${book.id}')" class="px-3 py-1.5 rounded-xl bg-[#3b5998] hover:bg-[#2c4373] text-white text-xs font-semibold">Buka</button>
+              <button onclick="removeBook('${book.id}')" class="p-2 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600" title="Hapus">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        container.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5 pb-10';
+        container.innerHTML = filtered.map(book => `
+          <div class="group bg-white border border-slate-200/90 rounded-2xl p-3 flex flex-col hover:shadow-xl hover:-translate-y-0.5 transition-all">
+            <div onclick="openBookInReader('${book.id}')" class="cursor-pointer relative aspect-[3/4] rounded-xl overflow-hidden book-cover-shadow mb-3 bg-gradient-to-br ${book.coverGradient || 'from-[#23355b] to-slate-900'}">
+              ${book.cover
+                ? `<img src="${book.cover}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" alt="${escapeHtml(book.title)}"/>`
+                : `<div class="w-full h-full p-4 flex flex-col justify-between text-white">
+                    <div class="text-[10px] uppercase tracking-wider opacity-80 font-semibold">${CATEGORY_LABELS[book.category || 'buku']}</div>
+                    <div class="font-serif font-bold text-sm sm:text-base leading-snug line-clamp-4">${escapeHtml(book.title)}</div>
+                    <div class="text-[10px] opacity-75 truncate">EPUB</div>
+                  </div>`
+              }
+              <div class="absolute inset-0 bg-slate-950/0 group-hover:bg-slate-950/25 transition flex items-center justify-center">
+                <span class="opacity-0 group-hover:opacity-100 transition bg-white text-slate-900 font-semibold text-xs px-3.5 py-1.5 rounded-full shadow-lg">
+                  Pelajari
+                </span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <span onclick="changeBookCategory('${book.id}')" class="cursor-pointer text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-[#3b5998] hover:bg-blue-100" title="Klik untuk ganti kategori">${CATEGORY_LABELS[book.category || 'buku']}</span>
+              <span class="text-[11px] font-semibold text-[#3b5998]">${book.progress || 0}%</span>
+            </div>
+
+            <h3 onclick="openBookInReader('${book.id}')" class="font-bold text-slate-800 text-xs sm:text-sm line-clamp-2 cursor-pointer hover:text-[#3b5998]" title="${escapeHtml(book.title)}">${escapeHtml(book.title)}</h3>
+
+            <div class="mt-auto pt-3 space-y-2">
+              <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-[#3b5998] transition-all" style="width: ${book.progress || 0}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <span>${book.chapters.length} Bagian</span>
+                <div class="flex items-center gap-0.5">
+                  <button onclick="toggleFavoriteBook('${book.id}')" class="p-1 rounded-lg hover:bg-slate-100 ${book.favorite ? 'text-rose-500' : 'text-slate-400'}" title="Favorit">
+                    <i data-lucide="heart" class="w-3.5 h-3.5 ${book.favorite ? 'fill-current' : ''}"></i>
+                  </button>
+                  <button onclick="removeBook('${book.id}')" class="p-1 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600" title="Hapus">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+      refreshIcons();
+    }
+
+    async function changeBookCategory(bookId) {
+      const book = appState.books.find(b => b.id === bookId);
+      if (!book) return;
+      const order = ['buku', 'majalah', 'perhimpunan', 'alkitab'];
+      const next = order[(order.indexOf(book.category || 'buku') + 1) % order.length];
+      book.category = next;
+      await dbSaveBook(book);
+      renderLibrary();
+      showToast(`Kategori diubah ke: ${CATEGORY_LABELS[next]}`);
+    }
+
+    async function toggleFavoriteBook(bookId) {
+      const book = appState.books.find(b => b.id === bookId);
+      if (!book) return;
+      book.favorite = !book.favorite;
+      await dbSaveBook(book);
+      renderLibrary();
+    }
+
+    async function removeBook(bookId) {
+      const book = appState.books.find(b => b.id === bookId);
+      if (!book) return;
+      if (!confirm(`Hapus publikasi "${book.title}" dari perpustakaan aplikasi?`)) return;
+      await dbDeleteBook(bookId);
+      appState.books = appState.books.filter(b => b.id !== bookId);
+      if (appState.activeBookId === bookId) {
+        appState.activeBookId = appState.books[0]?.id || null;
+      }
+      renderLibrary();
+      showToast('Publikasi dihapus');
+    }
+
+    // ==========================================================
+    // 5. PEMBACA EPUB & POP-UP AYAT KUTIPAN JW
+    // ==========================================================
+    function getActiveBook() {
+      return appState.books.find(b => b.id === appState.activeBookId) || null;
+    }
+
+    function openBookInReader(bookId, chapterIndex = null) {
+      const book = appState.books.find(b => b.id === bookId);
+      if (!book) return;
+      stopTTS();
+      closeRefModal();
+      appState.activeBookId = book.id;
+      appState.currentChapterIndex = chapterIndex !== null ? chapterIndex : (book.currentChapter || 0);
+      appState.currentPageIndex = 0;
+
+      if (appState.mode === 'library' || appState.mode === 'browser') {
+        switchMode('reader');
+      }
+      renderCurrentChapter();
+    }
+
+    function buildVirtualPages(html) {
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = html;
+      const nodes = Array.from(wrapper.childNodes).filter(n => {
+        if (n.nodeType === Node.TEXT_NODE) return n.textContent.trim().length > 0;
+        return true;
+      });
+      if (!nodes.length) return [html];
+
+      const pages = [];
+      let bucket = '';
+      let charBudget = 0;
+      const MAX_CHARS = 1800;
+
+      nodes.forEach(node => {
+        const outer = node.nodeType === Node.ELEMENT_NODE ? node.outerHTML : `<p>${escapeHtml(node.textContent)}</p>`;
+        const len = (node.textContent || '').length + (node.querySelectorAll?.('img').length ? 600 : 0);
+        if (charBudget > 0 && charBudget + len > MAX_CHARS) {
+          pages.push(bucket);
+          bucket = outer;
+          charBudget = len;
+        } else {
+          bucket += outer;
+          charBudget += len;
+        }
+      });
+      if (bucket) pages.push(bucket);
+      return pages.length ? pages : [html];
+    }
+
+    function applyHighlightsToElement(rootEl, highlights) {
+      if (!highlights || !highlights.length) return;
+      highlights.forEach(h => {
+        if (!h.text || h.text.length < 3) return;
+        const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null);
+        const needle = h.text.toLowerCase();
+        let node;
+        while ((node = walker.nextNode())) {
+          if (node.parentElement && node.parentElement.tagName === 'MARK') continue;
+          const idx = node.nodeValue.toLowerCase().indexOf(needle);
+          if (idx !== -1) {
+            const mark = document.createElement('mark');
+            mark.className = `hl-${h.color || 'yellow'}`;
+            if (h.note) mark.title = `Catatan: ${h.note}`;
+            const matchedNode = node.splitText(idx);
+            matchedNode.splitText(h.text.length);
+            mark.textContent = matchedNode.nodeValue;
+            matchedNode.parentNode.replaceChild(mark, matchedNode);
+            break;
+          }
+        }
+      });
+    }
+
+    // Menangani klik tautan ayat/catatan kaki di dalam EPUB JW
+    function handleInternalEpubLink(book, targetPath, targetHash, linkLabel) {
+      const targetChapterIdx = book.chapters.findIndex(c => c.path === targetPath);
+      const sourceHtml = targetChapterIdx >= 0
+        ? book.chapters[targetChapterIdx].html
+        : (book.auxHtmlMap && book.auxHtmlMap[targetPath]) || null;
+
+      // Jika ada anchor #hash (seperti ayat kutipan *-extracted.xhtml#extracted1 atau catatan kaki)
+      if (sourceHtml && targetHash) {
+        const doc = new DOMParser().parseFromString(sourceHtml, 'text/html');
+        const el = doc.getElementById(targetHash) || doc.querySelector(`[name="${CSS.escape(targetHash)}"]`);
+        if (el) {
+          let snippetHtml = '';
+          if (['A', 'SPAN', 'SUP', 'STRONG'].includes(el.tagName) && el.parentElement && el.parentElement.textContent.trim().length > el.textContent.trim().length) {
+            snippetHtml = el.parentElement.innerHTML;
+          } else if (!el.textContent.trim() && el.nextElementSibling) {
+            snippetHtml = el.nextElementSibling.innerHTML;
+          } else {
+            snippetHtml = el.innerHTML;
+          }
+          if (snippetHtml.trim()) {
+            showRefModal(linkLabel || 'Ayat / Referensi Kutipan', snippetHtml, linkLabel);
+            return;
+          }
+        }
+      }
+
+      // Jika menunjuk ke file auxiliary tanpa hash spesifik
+      if (targetChapterIdx === -1 && sourceHtml) {
+        showRefModal(linkLabel || 'Referensi Tambahan', sourceHtml, linkLabel);
+        return;
+      }
+
+      // Jika tautan daftar isi ke bab utama lain
+      if (targetChapterIdx >= 0) {
+        appState.currentChapterIndex = targetChapterIdx;
+        appState.currentPageIndex = 0;
+        renderCurrentChapter();
+        return;
+      }
+
+      // Fallback: jika label tampak seperti ayat Alkitab, tawarkan pencarian langsung di WOL
+      if (linkLabel && linkLabel.trim().length > 2) {
+        searchWol(linkLabel.trim(), false);
+      }
+    }
+
+    function showRefModal(title, htmlContent, wolQuery) {
+      const modal = document.getElementById('epub-ref-modal');
+      document.getElementById('ref-modal-title').textContent = title.slice(0, 65);
+      const bodyEl = document.getElementById('ref-modal-body');
+      bodyEl.innerHTML = htmlContent;
+      // Nonaktifkan tautan balik("back") di dalam modal agar tidak membingungkan
+      bodyEl.querySelectorAll('a').forEach(a => {
+        a.addEventListener('click', (e) => e.preventDefault());
+      });
+
+      const wolBtn = document.getElementById('ref-modal-wol-btn');
+      const cleanQuery = (wolQuery || title || '').replace(/^(baca|lihat)\s+/i, '').trim();
+      wolBtn.onclick = () => {
+        closeRefModal();
+        searchWol(cleanQuery || 'Alkitab', false);
+      };
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      refreshIcons();
+    }
+
+    function closeRefModal() {
+      const modal = document.getElementById('epub-ref-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function renderCurrentChapter() {
+      const book = getActiveBook();
+      const article = document.getElementById('reader-article');
+      if (!book) {
+        document.getElementById('reader-book-title').textContent = 'Belum Ada Publikasi';
+        document.getElementById('reader-chapter-label').textContent = 'Pilih publikasi dari menu Publikasi';
+        article.innerHTML = `<div class="text-center py-20 text-slate-400">Silakan pilih atau muat file EPUB dari menu Publikasi.</div>`;
+        return;
+      }
+
+      const chIdx = Math.max(0, Math.min(appState.currentChapterIndex, book.chapters.length - 1));
+      appState.currentChapterIndex = chIdx;
+      const chapter = book.chapters[chIdx];
+
+      if (appState.prefs.flow === 'paginated') {
+        appState.paginatedPages = buildVirtualPages(chapter.html);
+        appState.currentPageIndex = Math.max(0, Math.min(appState.currentPageIndex, appState.paginatedPages.length - 1));
+        article.innerHTML = appState.paginatedPages[appState.currentPageIndex];
+      } else {
+        appState.paginatedPages = [];
+        article.innerHTML = chapter.html;
+      }
+
+      const chapterHighlights = (book.highlights || []).filter(h => h.chapterIndex === chIdx);
+      applyHighlightsToElement(article, chapterHighlights);
+
+      // Tangani semua tautan di dalam bab EPUB
+      article.querySelectorAll('a').forEach(a => {
+        a.addEventListener('click', (e) => {
+          e.preventDefault();
+          const epubPath = a.getAttribute('data-epub-path');
+          const epubHash = a.getAttribute('data-epub-hash');
+          const href = a.getAttribute('href') || '';
+          const labelText = (a.textContent || '').trim();
+
+          if (epubPath) {
+            handleInternalEpubLink(book, epubPath, epubHash, labelText);
+          } else if (href.includes('jw.org')) {
+            openJwOrWolUrl(href);
+          } else if (labelText) {
+            searchWol(labelText, false);
+          }
+        });
+      });
+
+      document.getElementById('reader-viewport').scrollTop = 0;
+      document.getElementById('reader-book-title').textContent = book.title;
+
+      const pageInfo = appState.prefs.flow === 'paginated'
+        ? ` • Hal ${appState.currentPageIndex + 1}/${appState.paginatedPages.length}`
+        : '';
+      document.getElementById('reader-chapter-label').textContent = `Bagian ${chIdx + 1}/${book.chapters.length}: ${chapter.title}${pageInfo}`;
+
+      const pct = Math.round(((chIdx + 1) / book.chapters.length) * 100);
+      book.currentChapter = chIdx;
+      book.progress = pct;
+      await dbSaveBook(book);
+
+      document.getElementById('reader-progress-text').textContent = `${pct}% dipelajari`;
+      document.getElementById('reader-progress-bar').style.width = `${pct}%`;
+
+      if (appState.drawerOpen) renderReaderDrawerContent();
+    }
+
+    function readerPrev() {
+      const book = getActiveBook();
+      if (!book) return;
+      stopTTS();
+      if (appState.prefs.flow === 'paginated' && appState.currentPageIndex > 0) {
+        appState.currentPageIndex--;
+        renderCurrentChapter();
+        return;
+      }
+      if (appState.currentChapterIndex > 0) {
+        appState.currentChapterIndex--;
+        appState.currentPageIndex = 0;
+        renderCurrentChapter();
+      } else {
+        showToast('Anda berada di bagian awal publikasi');
+      }
+    }
+
+    function readerNext() {
+      const book = getActiveBook();
+      if (!book) return;
+      stopTTS();
+      if (appState.prefs.flow === 'paginated' && appState.currentPageIndex < appState.paginatedPages.length - 1) {
+        appState.currentPageIndex++;
+        renderCurrentChapter();
+        return;
+      }
+      if (appState.currentChapterIndex < book.chapters.length - 1) {
+        appState.currentChapterIndex++;
+        appState.currentPageIndex = 0;
+        renderCurrentChapter();
+      } else {
+        showToast('Selesai membaca bagian terakhir publikasi ini', 'success');
+      }
+    }
+
+    // Pengaturan Tampilan
+    function toggleReaderSettings() {
+      document.getElementById('reader-settings-popover').classList.toggle('hidden');
+    }
+
+    function updateReaderPref(key, val) {
+      appState.prefs[key] = val;
+      applyReaderPrefs();
+      if (key === 'flow') {
+        appState.currentPageIndex = 0;
+        renderCurrentChapter();
+      }
+    }
+
+    function changeFontSize(delta) {
+      appState.prefs.size = Math.max(13, Math.min(30, appState.prefs.size + delta));
+      applyReaderPrefs();
+    }
+
+    function applyReaderPrefs() {
+      const vp = document.getElementById('reader-viewport');
+      vp.classList.remove('theme-light', 'theme-sepia', 'theme-dark', 'theme-amoled');
+      vp.classList.add(appState.prefs.theme);
+
+      document.documentElement.style.setProperty('--reader-font', appState.prefs.font);
+      document.documentElement.style.setProperty('--reader-size', `${appState.prefs.size}px`);
+      document.documentElement.style.setProperty('--reader-lh', appState.prefs.lh);
+      document.documentElement.style.setProperty('--reader-maxw', appState.prefs.maxw || '720px');
+      document.getElementById('pref-size-label').textContent = `${appState.prefs.size}px`;
+      localStorage.setItem('pustakajw_prefs', JSON.stringify(appState.prefs));
+    }
+
+    // Laci Daftar Isi, Catatan Pelajaran & Pencarian
+    function toggleReaderDrawer() {
+      appState.drawerOpen = !appState.drawerOpen;
+      document.getElementById('reader-drawer').classList.toggle('hidden', !appState.drawerOpen);
+      if (appState.drawerOpen) renderReaderDrawerContent();
+    }
+
+    function openReaderDrawerTab(tab) {
+      appState.drawerOpen = true;
+      appState.drawerTab = tab;
+      document.getElementById('reader-drawer').classList.remove('hidden');
+      document.querySelectorAll('.drawer-tab').forEach(btn => {
+        const active = btn.dataset.dtab === tab;
+        btn.className = `drawer-tab flex-1 py-2.5 border-b-2 ${
+          active ? 'border-[#3b5998] text-[#3b5998]' : 'border-transparent text-slate-500'
+        }`;
+      });
+      renderReaderDrawerContent();
+    }
+
+    const HL_LABELS = {
+      yellow: 'Jawaban Pokok',
+      green: 'Ayat Pendukung',
+      blue: 'Penerapan',
+      purple: 'Catatan Studi'
+    };
+
+    function renderReaderDrawerContent() {
+      const book = getActiveBook();
+      const body = document.getElementById('reader-drawer-body');
+      if (!book) {
+        body.innerHTML = `<p class="text-xs text-slate-400 p-2">Belum ada publikasi aktif.</p>`;
+        return;
+      }
+
+      if (appState.drawerTab === 'toc') {
+        body.innerHTML = book.chapters.map((ch, idx) => `
+          <button onclick="jumpToChapter(${idx})" class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition flex items-center justify-between ${
+            idx === appState.currentChapterIndex ? 'bg-blue-50 text-[#3b5998] font-semibold' : 'text-slate-700 hover:bg-slate-100'
+          }">
+            <span class="truncate">${idx + 1}. ${escapeHtml(ch.title)}</span>
+            ${idx === appState.currentChapterIndex ? '<span class="text-[10px] bg-[#3b5998] text-white px-1.5 py-0.5 rounded">Aktif</span>' : ''}
+          </button>
+        `).join('');
+      } else if (appState.drawerTab === 'notes') {
+        const hls = book.highlights || [];
+        if (!hls.length) {
+          body.innerHTML = `<p class="text-xs text-slate-400 p-4 text-center">Blok kalimat pada paragraf untuk menandai jawaban atau menulis catatan persiapan perhimpunan.</p>`;
+          return;
+        }
+        body.innerHTML = `
+          <div class="pb-2 mb-2 border-b border-slate-100 flex justify-between items-center">
+            <span class="text-[11px] font-semibold text-slate-500">${hls.length} Catatan Tersimpan</span>
+            <button onclick="exportStudyNotes()" class="text-[11px] font-semibold text-[#3b5998] hover:underline flex items-center gap-1">
+              <i data-lucide="download" class="w-3 h-3"></i> Ekspor .TXT
+            </button>
+          </div>
+        ` + hls.map(hl => `
+          <div class="p-2.5 rounded-xl border border-slate-200 space-y-1.5 bg-slate-50/60">
+            <div class="flex items-center justify-between">
+              <span onclick="jumpToChapter(${hl.chapterIndex})" class="cursor-pointer text-[10px] font-bold uppercase text-[#3b5998]">Bagian ${hl.chapterIndex + 1} • ${HL_LABELS[hl.color] || 'Stabilo'}</span>
+              <div class="flex items-center gap-1">
+                <button onclick="editHighlightNote('${hl.id}')" class="text-slate-400 hover:text-[#3b5998]" title="Edit Catatan"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button onclick="deleteHighlight('${hl.id}')" class="text-slate-400 hover:text-rose-600" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+            <p onclick="jumpToChapter(${hl.chapterIndex})" class="cursor-pointer text-xs text-slate-700 italic line-clamp-3 border-l-2 border-[#3b5998] pl-2">"${escapeHtml(hl.text)}"</p>
+            ${hl.note ? `<div class="text-[11px] bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-slate-700 font-medium">${escapeHtml(hl.note)}</div>` : ''}
+          </div>
+        `).join('');
+        refreshIcons();
+      } else if (appState.drawerTab === 'bookmarks') {
+        const bms = book.bookmarks || [];
+        if (!bms.length) {
+          body.innerHTML = `<p class="text-xs text-slate-400 p-4 text-center">Belum ada markah halaman disimpan.</p>`;
+          return;
+        }
+        body.innerHTML = bms.map(bm => `
+          <div class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 flex items-center justify-between gap-2">
+            <div onclick="jumpToChapter(${bm.chapterIndex})" class="cursor-pointer min-w-0">
+              <div class="font-semibold text-xs text-slate-800 truncate">${escapeHtml(bm.label)}</div>
+              <div class="text-[10px] text-slate-400">${new Date(bm.createdAt).toLocaleString('id-ID')}</div>
+            </div>
+            <button onclick="deleteBookmark('${bm.id}')" class="text-slate-400 hover:text-rose-600 p-1"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+          </div>
+        `).join('');
+        refreshIcons();
+      } else if (appState.drawerTab === 'search') {
+        body.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex gap-1.5">
+              <input id="book-search-input" type="text" placeholder="Cari kata/ayat di EPUB ini..." onkeydown="if(event.key==='Enter')runInBookSearch()" class="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-[#3b5998]" />
+              <button onclick="runInBookSearch()" class="px-3 py-1.5 rounded-xl bg-[#3b5998] text-white text-xs font-semibold">Cari</button>
+            </div>
+            <div id="book-search-results" class="space-y-1.5"></div>
+          </div>
+        `;
+      }
+    }
+
+    function exportStudyNotes() {
+      const book = getActiveBook();
+      if (!book || !(book.highlights || []).length) return;
+      const lines = [
+        `CATATAN PELAJARAN: ${book.title}`,
+        `Diekspor pada: ${new Date().toLocaleString('id-ID')}`,
+        `==================================================`,
+        ''
+      ];
+      book.highlights.forEach((h, i) => {
+        const chTitle = book.chapters[h.chapterIndex]?.title || `Bagian ${h.chapterIndex + 1}`;
+        lines.push(`${i + 1}. [${HL_LABELS[h.color] || 'Stabilo'}] — ${chTitle}`);
+        lines.push(`   Kutipan: "${h.text}"`);
+        if (h.note) lines.push(`   Catatan: ${h.note}`);
+        lines.push('');
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Catatan_${book.title.replace(/[^a-z0-9]+/gi, '_').slice(0, 35)}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function jumpToChapter(idx) {
+      appState.currentChapterIndex = idx;
+      appState.currentPageIndex = 0;
+      renderCurrentChapter();
+    }
+
+    async function addBookmarkCurrent() {
+      const book = getActiveBook();
+      if (!book) return;
+      const ch = book.chapters[appState.currentChapterIndex];
+      book.bookmarks = book.bookmarks || [];
+      book.bookmarks.unshift({
+        id: 'bm-' + Date.now(),
+        chapterIndex: appState.currentChapterIndex,
+        label: `Bagian ${appState.currentChapterIndex + 1}: ${ch.title}`,
+        createdAt: Date.now()
+      });
+      await dbSaveBook(book);
+      showToast('Markah halaman disimpan', 'success');
+      if (appState.drawerOpen && appState.drawerTab === 'bookmarks') renderReaderDrawerContent();
+    }
+
+    async function deleteBookmark(id) {
+      const book = getActiveBook();
+      if (!book) return;
+      book.bookmarks = (book.bookmarks || []).filter(b => b.id !== id);
+      await dbSaveBook(book);
+      renderReaderDrawerContent();
+    }
+
+    function runInBookSearch() {
+      const book = getActiveBook();
+      const q = (document.getElementById('book-search-input')?.value || '').trim();
+      const out = document.getElementById('book-search-results');
+      if (!book || !q) return;
+
+      const results = [];
+      const lowerQ = q.toLowerCase();
+      book.chapters.forEach((ch, idx) => {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = ch.html;
+        const txt = tmp.textContent || '';
+        const pos = txt.toLowerCase().indexOf(lowerQ);
+        if (pos !== -1) {
+          const start = Math.max(0, pos - 40);
+          const snippet = txt.slice(start, pos + q.length + 60);
+          results.push({ idx, title: ch.title, snippet });
+        }
+      });
+
+      if (!results.length) {
+        out.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Tidak ditemukan di publikasi ini.</p>`;
+        return;
+      }
+
+      out.innerHTML = results.map(r => `
+        <div onclick="jumpToChapter(${r.idx})" class="cursor-pointer p-2.5 rounded-xl border border-slate-200 hover:bg-blue-50/50 space-y-1">
+          <div class="text-xs font-bold text-[#3b5998]">Bagian ${r.idx + 1}: ${escapeHtml(r.title)}</div>
+          <p class="text-[11px] text-slate-600 line-clamp-2">...${escapeHtml(r.snippet)}...</p>
+        </div>
+      `).join('');
+    }
+
+    // Seleksi Teks, Stabilo & Pencarian Cepat ke WOL
+    let lastSelectedText = '';
+
+    function handleReaderTextSelection() {
+      setTimeout(() => {
+        const sel = window.getSelection();
+        const toolbar = document.getElementById('selection-toolbar');
+        const text = sel ? sel.toString().trim() : '';
+        if (!text || text.length < 2) {
+          toolbar.classList.add('hidden');
+          toolbar.classList.remove('flex');
+          return;
+        }
+        lastSelectedText = text;
+        const range = sel.getRangeAt(0);
+        const rect = range.getBoundingClientRect();
+        toolbar.style.top = `${Math.max(10, rect.top - 48)}px`;
+        toolbar.style.left = `${Math.min(window.innerWidth - 320, Math.max(10, rect.left))}px`;
+        toolbar.classList.remove('hidden');
+        toolbar.classList.add('flex');
+      }, 20);
+    }
+
+    async function saveSelectionHighlight(color, promptForNote) {
+      const book = getActiveBook();
+      if (!book || !lastSelectedText) return;
+      let note = '';
+      if (promptForNote) {
+        const ans = prompt('Tulis catatan pelajaran untuk kalimat ini:', '');
+        if (ans === null) return;
+        note = ans.trim();
+      }
+      book.highlights = book.highlights || [];
+      book.highlights.unshift({
+        id: 'hl-' + Date.now(),
+        chapterIndex: appState.currentChapterIndex,
+        text: lastSelectedText.slice(0, 380),
+        color,
+        note,
+        createdAt: Date.now()
+      });
+      await dbSaveBook(book);
+      window.getSelection()?.removeAllRanges();
+      document.getElementById('selection-toolbar').classList.add('hidden');
+      renderCurrentChapter();
+      showToast('Ditandai ke Catatan Pelajaran', 'success');
+    }
+
+    async function editHighlightNote(id) {
+      const book = getActiveBook();
+      if (!book) return;
+      const hl = (book.highlights || []).find(h => h.id === id);
+      if (!hl) return;
+      const updated = prompt('Catatan pelajaran Anda:', hl.note || '');
+      if (updated === null) return;
+      hl.note = updated.trim();
+      await dbSaveBook(book);
+      renderCurrentChapter();
+      renderReaderDrawerContent();
+    }
+
+    async function deleteHighlight(id) {
+      const book = getActiveBook();
+      if (!book) return;
+      book.highlights = (book.highlights || []).filter(h => h.id !== id);
+      await dbSaveBook(book);
+      renderCurrentChapter();
+      renderReaderDrawerContent();
+    }
+
+    function lookupSelectionInWol(usePopup) {
+      if (!lastSelectedText) return;
+      const q = lastSelectedText.slice(0, 120);
+      document.getElementById('selection-toolbar').classList.add('hidden');
+      window.getSelection()?.removeAllRanges();
+      searchWol(q, usePopup);
+    }
+
+    // Text-to-Speech
+    function toggleTTS() {
+      if (!('speechSynthesis' in window)) {
+        showToast('Browser ini belum mendukung pembaca suara', 'error');
+        return;
+      }
+      if (appState.ttsSpeaking) {
+        stopTTS();
+        return;
+      }
+      const txt = document.getElementById('reader-article')?.innerText || '';
+      if (!txt.trim()) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(txt.slice(0, 4500));
+      utter.lang = 'id-ID';
+      utter.onend = () => { appState.ttsSpeaking = false; updateTTSButton(); };
+      appState.ttsSpeaking = true;
+      updateTTSButton();
+      window.speechSynthesis.speak(utter);
+      showToast('Membacakan bagian ini...');
+    }
+
+    function stopTTS() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      appState.ttsSpeaking = false;
+      updateTTSButton();
+    }
+
+    function updateTTSButton() {
+      const btn = document.getElementById('btn-tts');
+      if (!btn) return;
+      btn.className = appState.ttsSpeaking
+        ? 'p-2 rounded-lg bg-[#3b5998] text-white animate-pulse'
+        : 'p-2 rounded-lg hover:bg-slate-100 text-slate-600';
+    }
+
+    // ==========================================================
+    // 6. PERAMBAN KHUSUS WOL.JW.ORG & JW.ORG
+    // ==========================================================
+    function getTodayWolDailyTextUrl() {
+      const now = new Date();
+      return `https://wol.jw.org/id/wol/dt/r25/lp-in/${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()}`;
+    }
+
+    const JW_QUICK_URLS = {
+      'wol-home': { title: 'Beranda WOL ID', url: 'https://wol.jw.org/id/wol/h/r25/lp-in' },
+      'wol-bible': { title: 'Alkitab Online (WOL)', url: 'https://wol.jw.org/id/wol/binav/r25/lp-in' },
+      'jw-library': { title: 'Perpustakaan JW.ORG', url: 'https://www.jw.org/id/perpustakaan/' },
+      'jw-magazines': { title: 'Majalah JW.ORG', url: 'https://www.jw.org/id/perpustakaan/majalah/' },
+      'jw-workbook': { title: 'Buku Kerja Perhimpunan', url: 'https://www.jw.org/id/perpustakaan/buku-kerja-perhimpunan/' }
+    };
+
+    function isJwAllowedUrl(str) {
+      try {
+        const u = new URL(str.startsWith('http') ? str : 'https://' + str);
+        return /(^|\.)jw\.org$/i.test(u.hostname);
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function buildJwTargetUrl(rawInput, sourceKey) {
+      const trimmed = rawInput.trim();
+      if (!trimmed) return 'https://wol.jw.org/id/wol/h/r25/lp-in';
+
+      // Jika input berupa URL jw.org atau wol.jw.org
+      if (/^(https?:\/\/)?([a-z0-9-]+\.)*jw\.org(\/.*)?$/i.test(trimmed)) {
+        return /^https?:\/\//i.test(trimmed) ? trimmed : 'https://' + trimmed;
+      }
+
+      // Jika pengguna mengetik domain lain di luar jw.org, arahkan sebagai pencarian di WOL/JW sesuai tujuan aplikasi
+      if (sourceKey === 'jw-id') {
+        return `https://www.jw.org/id/cari/?q=${encodeURIComponent(trimmed)}`;
+      }
+      if (sourceKey === 'wol-en') {
+        return `https://wol.jw.org/en/wol/s/r1/lp-e?q=${encodeURIComponent(trimmed)}`;
+      }
+      return `https://wol.jw.org/id/wol/s/r25/lp-in?q=${encodeURIComponent(trimmed)}`;
+    }
+
+    function createBrowserTab(title = 'Beranda WOL & JW', url = '') {
+      const id = 'tab-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5);
+      const tab = {
+        id,
+        title,
+        url, // '' berarti portal beranda JW/WOL
+        history: [{ title, url }],
+        historyIndex: 0
+      };
+      appState.tabs.push(tab);
+      appState.activeTabId = id;
+      renderBrowserTabs();
+      renderActiveBrowserTab();
+      return tab;
+    }
+
+    function getActiveTab() {
+      return appState.tabs.find(t => t.id === appState.activeTabId) || null;
+    }
+
+    function selectBrowserTab(tabId) {
+      appState.activeTabId = tabId;
+      renderBrowserTabs();
+      renderActiveBrowserTab();
+    }
+
+    function closeBrowserTab(tabId, e) {
+      if (e) e.stopPropagation();
+      if (appState.tabs.length <= 1) {
+        browserGoHome();
+        return;
+      }
+      const idx = appState.tabs.findIndex(t => t.id === tabId);
+      appState.tabs = appState.tabs.filter(t => t.id !== tabId);
+      if (appState.activeTabId === tabId) {
+        appState.activeTabId = appState.tabs[Math.max(0, idx - 1)].id;
+      }
+      renderBrowserTabs();
+      renderActiveBrowserTab();
+    }
+
+    function renderBrowserTabs() {
+      const list = document.getElementById('browser-tabs-list');
+      list.innerHTML = appState.tabs.map(t => {
+        const active = t.id === appState.activeTabId;
+        return `
+          <div onclick="selectBrowserTab('${t.id}')" class="cursor-pointer flex items-center gap-2 px-3 py-1.5 rounded-t-xl text-xs font-medium max-w-[185px] border-t border-x transition ${
+            active ? 'bg-white border-slate-200 text-[#3b5998] font-semibold' : 'bg-slate-200/60 border-transparent text-slate-600 hover:bg-slate-200'
+          }">
+            <span class="truncate">${escapeHtml(t.title || 'WOL / JW.ORG')}</span>
+            <button onclick="closeBrowserTab('${t.id}', event)" class="opacity-60 hover:opacity-100 hover:text-rose-600">
+              <i data-lucide="x" class="w-3 h-3"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+      refreshIcons();
+    }
+
+    function navigateJwTab(targetUrl, labelTitle = '', pushHistory = true) {
+      let tab = getActiveTab();
+      if (!tab) tab = createBrowserTab();
+
+      tab.url = targetUrl;
+      if (labelTitle) {
+        tab.title = labelTitle;
+      } else if (!targetUrl) {
+        tab.title = 'Beranda WOL & JW';
+      } else {
+        try {
+          const u = new URL(targetUrl);
+          const q = u.searchParams.get('q');
+          tab.title = q ? `${u.hostname.startsWith('wol') ? 'WOL' : 'JW'}: ${q}` : u.hostname + u.pathname.slice(0, 18);
+        } catch (_) {
+          tab.title = 'WOL / JW.ORG';
+        }
+      }
+
+      if (pushHistory) {
+        tab.history = tab.history.slice(0, tab.historyIndex + 1);
+        tab.history.push({ title: tab.title, url: tab.url });
+        tab.historyIndex = tab.history.length - 1;
+      }
+
+      renderBrowserTabs();
+      renderActiveBrowserTab();
+    }
+
+    function handleBrowserSubmit(e) {
+      e.preventDefault();
+      const raw = document.getElementById('browser-url-input').value.trim();
+      if (!raw) return;
+      const source = document.getElementById('browser-source-select').value;
+      const targetUrl = buildJwTargetUrl(raw, source);
+      navigateJwTab(targetUrl);
+    }
+
+    function searchWol(query, openInCompanionPopup = false) {
+      const url = buildJwTargetUrl(query, 'wol-id');
+      if (openInCompanionPopup) {
+        launchDockedWindow(url);
+        return;
+      }
+      if (appState.mode === 'library' || appState.mode === 'reader') {
+        switchMode(window.innerWidth >= 768 ? 'split' : 'browser');
+      }
+      navigateJwTab(url, `WOL: ${query}`);
+    }
+
+    function openJwOrWolUrl(url) {
+      if (!isJwAllowedUrl(url)) {
+        showToast('Peramban ini dikhususkan untuk domain jw.org dan wol.jw.org');
+        return;
+      }
+      if (appState.mode === 'library' || appState.mode === 'reader') {
+        switchMode(window.innerWidth >= 768 ? 'split' : 'browser');
+      }
+      navigateJwTab(url);
+    }
+
+    function openQuickJwLink(key) {
+      const item = JW_QUICK_URLS[key];
+      if (!item) return;
+      if (appState.mode === 'library') switchMode('browser');
+      navigateJwTab(item.url, item.title);
+    }
+
+    function openDailyTextInWol() {
+      const url = getTodayWolDailyTextUrl();
+      if (appState.mode === 'library') switchMode('browser');
+      navigateJwTab(url, 'Ayat Harian WOL');
+    }
+
+    function openJwDownloadPortal() {
+      launchDockedWindow('https://www.jw.org/id/perpustakaan/');
+    }
+
+    function browserGoBack() {
+      const tab = getActiveTab();
+      if (!tab || tab.historyIndex <= 0) return;
+      tab.historyIndex--;
+      const h = tab.history[tab.historyIndex];
+      navigateJwTab(h.url, h.title, false);
+    }
+
+    function browserGoForward() {
+      const tab = getActiveTab();
+      if (!tab || tab.historyIndex >= tab.history.length - 1) return;
+      tab.historyIndex++;
+      const h = tab.history[tab.historyIndex];
+      navigateJwTab(h.url, h.title, false);
+    }
+
+    function browserReload() {
+      renderActiveBrowserTab();
+    }
+
+    function browserGoHome() {
+      navigateJwTab('', 'Beranda WOL & JW');
+    }
+
+    function toggleBrowserDisplayMode() {
+      appState.browserDisplayMode = appState.browserDisplayMode === 'reader' ? 'iframe' : 'reader';
+      document.getElementById('render-mode-label').textContent = appState.browserDisplayMode === 'reader' ? 'Mode Baca' : 'Tautan Asli';
+      renderActiveBrowserTab();
+    }
+
+    function launchDockedWindow(targetUrl) {
+      const a = document.createElement('a');
+      a.href = targetUrl;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function jwOpenCard(url) {
+      const u = escapeHtml(url);
+      return `
+        <div class="max-w-md mx-auto my-10 bg-white p-6 rounded-2xl border border-slate-200 text-center space-y-4">
+          <div class="font-bold text-slate-800 text-sm">Halaman ini harus dibuka di browser HP</div>
+          <p class="text-xs text-slate-500 leading-relaxed">Situs jw.org memeriksa pengunjungnya dan tidak bisa lolos dari dalam aplikasi ini. Unduh EPUB di sana, lalu impor ke Pustaka.</p>
+          <a href="${u}" target="_blank" rel="noopener" class="inline-block px-4 py-2 rounded-xl bg-[#3b5998] text-white text-xs font-semibold">Buka di browser</a>
+          <p class="text-[11px] text-slate-400 break-all">${u}</p>
+        </div>`;
+    }
+
+    function openCompanionJwWindow() {
+      const tab = getActiveTab();
+      const rawInput = document.getElementById('browser-url-input')?.value.trim() || '';
+      const source = document.getElementById('browser-source-select')?.value || 'wol-id';
+      const url = tab?.url || (rawInput ? buildJwTargetUrl(rawInput, source) : 'https://wol.jw.org/id/wol/h/r25/lp-in');
+      launchDockedWindow(url);
+    }
+
+    function renderActiveBrowserTab() {
+      const tab = getActiveTab();
+      if (!tab) return;
+
+      const urlInput = document.getElementById('browser-url-input');
+      const viewport = document.getElementById('browser-viewport');
+      urlInput.value = tab.url || '';
+
+      // 1. PORTAL BERANDA KHUSUS WOL.JW.ORG & JW.ORG
+      if (!tab.url) {
+        viewport.innerHTML = `
+          <div class="max-w-2xl mx-auto px-4 py-9 sm:py-12 space-y-7">
+            <div class="text-center space-y-2">
+              <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[#3b5998] text-white shadow-md font-bold text-base">
+                JW
+              </div>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-800">Perpustakaan Online (WOL) &amp; JW.ORG</h2>
+              <p class="text-xs sm:text-sm text-slate-500 max-w-lg mx-auto">
+                Cari ayat Alkitab atau topik pelajaran langsung di <strong>wol.jw.org</strong>, atau unduh publikasi EPUB resmi dari <strong>jw.org</strong>.
+              </p>
+            </div>
+
+            <!-- Kotak Pencarian Langsung WOL Bahasa Indonesia -->
+            <form onsubmit="event.preventDefault(); navigateJwTab(buildJwTargetUrl(this.q.value, 'wol-id'), 'WOL: ' + this.q.value);" class="flex gap-2 bg-white p-2 rounded-2xl shadow-md border border-slate-200">
+              <input name="q" type="text" required placeholder="Ketik ayat (mis. Wahyu 21:4, Matius 24:14) atau kata kunci di WOL..." class="flex-1 px-3 py-2 text-sm focus:outline-none" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-[#3b5998] hover:bg-[#2c4373] text-white text-xs sm:text-sm font-semibold shrink-0">
+                Cari di WOL
+              </button>
+            </form>
+
+            <!-- Kartu Akses Cepat WOL & JW.ORG -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-[#3b5998]">wol.jw.org (Bahasa Indonesia)</span>
+                  <i data-lucide="book-open" class="w-4 h-4 text-[#3b5998]"></i>
+                </div>
+                <p class="text-xs text-slate-500">Baca Ayat Harian, Alkitab <em>Terjemahan Dunia Baru</em>, dan indeks publikasi.</p>
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                  <button onclick="openDailyTextInWol()" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#2c4373] text-xs font-semibold">Baca Ayat Harian</button>
+                  <button onclick="openQuickJwLink('wol-bible')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Alkitab Online</button>
+                  <button onclick="launchDockedWindow('https://wol.jw.org/id/wol/h/r25/lp-in')" class="px-3 py-1.5 rounded-lg bg-[#3b5998] hover:bg-[#2c4373] text-white text-xs font-semibold">Buka Jendela WOL Asli</button>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-[#3b5998]">www.jw.org (Unduh EPUB)</span>
+                  <i data-lucide="download" class="w-4 h-4 text-[#3b5998]"></i>
+                </div>
+                <p class="text-xs text-slate-500">Unduh file <code>.epub</code> Majalah, Buku Kerja Perhimpunan, &amp; Buku Pelajaran lalu muat ke aplikasi ini.</p>
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                  <button onclick="openQuickJwLink('jw-magazines')" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#2c4373] text-xs font-semibold">Majalah</button>
+                  <button onclick="openQuickJwLink('jw-workbook')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Buku Kerja</button>
+                  <button onclick="launchDockedWindow('https://www.jw.org/id/perpustakaan/')" class="px-3 py-1.5 rounded-lg bg-[#3b5998] hover:bg-[#2c4373] text-white text-xs font-semibold">Unduh di Jendela JW.ORG</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-blue-50/80 border border-blue-200/80 rounded-xl p-3.5 text-xs text-slate-600 leading-relaxed">
+              <strong class="text-slate-800">Tips Penggunaan:</strong> Karena server keamanan <code>jw.org</code> dan <code>wol.jw.org</code> umumnya membatasi sematan <code>iframe</code> langsung, panel ini otomatis memakai <strong>Mode Baca Internal</strong> agar artikel &amp; ayat tetap dapat dibaca di dalam layar terbelah (<em>Split-View</em>). Kapan pun Anda membutuhkan audio, video, atau tombol unduh <code>.epub</code>, klik tombol biru <strong>Jendela Asli</strong> di kanan atas.
+            </div>
+          </div>
+        `;
+        refreshIcons();
+        return;
+      }
+
+      // 2. Iframe selalu ditolak jw.org, jadi tampilkan tautan asli
+      if (appState.browserDisplayMode === 'iframe') {
+        viewport.innerHTML = jwOpenCard(tab.url);
+        return;
+      }
+
+      // 3. MODE BACA INTERNAL KHUSUS WOL.JW.ORG & JW.ORG (Default Bebas Blokir Frame)
+      loadJwReaderContent(tab.url, viewport);
+    }
+
+    function formatMarkdownLinksAndText(rawText) {
+      let safe = escapeHtml(rawText);
+
+      // Format judul dan sumber
+      safe = safe
+        .replace(/^Title:\s*(.+)$/m, '<h1 class="text-xl sm:text-2xl font-bold text-slate-900 mb-2">$1</h1>')
+        .replace(/^URL Source:\s*(.+)$/m, '<div class="text-[11px] text-[#3b5998] mb-5 break-all font-medium">$1</div>')
+        .replace(/^Markdown Content:\s*/m, '');
+
+      // Ubah tautan markdown [teks](https://wol.jw.org/...) menjadi tautan interaktif di dalam aplikasi
+      safe = safe.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (match, label, url) => {
+        if (/jw\.org/i.test(url)) {
+          return `<a href="${url}" data-jw-internal="1" class="text-[#3b5998] font-medium underline hover:text-[#23355b]">${label}</a>`;
+        }
+        return `<span class="text-slate-700">${label}</span>`;
+      });
+
+      // Heading & Bold
+      safe = safe
+        .replace(/^###\s+(.+)$/gm, '<h3 class="text-base font-bold text-slate-800 mt-5 mb-2">$1</h3>')
+        .replace(/^##\s+(.+)$/gm, '<h2 class="text-lg font-bold text-slate-800 mt-6 mb-2">$1</h2>')
+        .replace(/^#\s+(.+)$/gm, '<h1 class="text-xl font-bold text-slate-900 mt-6 mb-3">$1</h1>')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+      // Paragraf
+      return '<p class="mb-3 leading-relaxed text-slate-700">' +
+        safe.replace(/\n\n+/g, '</p><p class="mb-3 leading-relaxed text-slate-700">') +
+        '</p>';
+    }
+
+    async function loadJwReaderContent(targetUrl, container) {
+      container.innerHTML = `
+        <div class="p-10 text-center space-y-3">
+          <div class="w-8 h-8 border-4 border-[#3b5998] border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p class="text-xs text-slate-500">Memuat halaman dari <span class="font-semibold text-slate-700">${escapeHtml(targetUrl)}</span>...</p>
+        </div>
+      `;
+
+      try {
+        const res = await fetch(`https://r.jina.ai/${targetUrl}`, {
+          headers: { 'Accept': 'text/plain' }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const rawText = await res.text();
+        if (/challenge attempts|verify you are (a )?human|awswaf|captcha/i.test(rawText.slice(0, 3000))) throw new Error('challenge');
+        const htmlBody = formatMarkdownLinksAndText(rawText);
+
+        container.innerHTML = `
+          <div class="max-w-3xl mx-auto bg-white my-4 p-5 sm:p-7 rounded-2xl border border-slate-200 shadow-sm text-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100 text-xs">
+              <span class="font-semibold text-[#3b5998] bg-blue-50 px-2.5 py-1 rounded-full">Mode Baca Internal WOL / JW.ORG</span>
+              <button onclick="openCompanionJwWindow()" class="inline-flex items-center gap-1 text-[#3b5998] hover:underline font-semibold">
+                <span>Buka Tampilan Penuh &amp; Unduh EPUB di Jendela Asli</span>
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div id="jw-extracted-content" class="font-serif text-[15px]">${htmlBody}</div>
+          </div>
+        `;
+        refreshIcons();
+
+        // Tautan internal jw.org / wol.jw.org tetap dibuka di dalam panel aplikasi
+        container.querySelectorAll('a[data-jw-internal="1"]').forEach(a => {
+          a.addEventListener('click', (e) => {
+            e.preventDefault();
+            const nextUrl = a.getAttribute('href');
+            if (nextUrl) navigateJwTab(nextUrl);
+          });
+        });
+      } catch (err) {
+        container.innerHTML = jwOpenCard(targetUrl);
+      }
+    }
+
+    // ==========================================================
+    // 7. MODE SWITCHER & GLOBAL SHORTCUTS
+    // ==========================================================
+    function switchMode(mode) {
+      appState.mode = mode;
+
+      const vLib = document.getElementById('view-library');
+      const vRead = document.getElementById('view-reader');
+      const vBrow = document.getElementById('view-browser');
+
+      vLib.classList.add('hidden');
+      vRead.classList.add('hidden');
+      vRead.classList.remove('flex');
+      vBrow.classList.add('hidden');
+      vBrow.classList.remove('flex');
+
+      if (mode === 'library') {
+        vLib.classList.remove('hidden');
+        renderLibrary();
+      } else if (mode === 'reader') {
+        if (!appState.activeBookId && appState.books.length) {
+          appState.activeBookId = appState.books[0].id;
+        }
+        vRead.classList.remove('hidden');
+        vRead.classList.add('flex');
+        renderCurrentChapter();
+      } else if (mode === 'browser') {
+        vBrow.classList.remove('hidden');
+        vBrow.classList.add('flex');
+      } else if (mode === 'split') {
+        if (!appState.activeBookId && appState.books.length) {
+          appState.activeBookId = appState.books[0].id;
+        }
+        vRead.classList.remove('hidden');
+        vRead.classList.add('flex');
+        vBrow.classList.remove('hidden');
+        vBrow.classList.add('flex');
+        renderCurrentChapter();
+      }
+
+      ['library', 'reader', 'browser', 'split'].forEach(m => {
+        const btn = document.getElementById(`nav-${m}`);
+        if (!btn) return;
+        const active = m === mode;
+        btn.className = `${m === 'split' ? 'hidden md:flex' : 'flex'} nav-btn items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
+          active ? 'bg-white text-[#3b5998] shadow-sm' : 'text-slate-600 hover:text-slate-900'
+        }`;
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showLoading(visible, title = '', subtitle = '') {
+      const el = document.getElementById('loading-overlay');
+      if (title) document.getElementById('loading-title').textContent = title;
+      if (subtitle) document.getElementById('loading-subtitle').textContent = subtitle;
+      el.classList.toggle('hidden', !visible);
+      el.classList.toggle('flex', visible);
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-600' : type === 'success' ? 'bg-emerald-600' : 'bg-slate-900';
+      toast.className = `${bg} text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg transition-all duration-300`;
+      toast.textContent = msg;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    function setupGlobalListeners() {
+      window.addEventListener('keydown', (e) => {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+        if (e.key === 'Escape') closeRefModal();
+        if (appState.mode === 'reader' || appState.mode === 'split') {
+          if (e.key === 'ArrowRight') readerNext();
+          if (e.key === 'ArrowLeft') readerPrev();
+        }
+      });
+
+      document.body.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        document.getElementById('drop-zone')?.classList.add('ring-4', 'ring-blue-300');
+      });
+      document.body.addEventListener('dragleave', () => {
+        document.getElementById('drop-zone')?.classList.remove('ring-4', 'ring-blue-300');
+      });
+      document.body.addEventListener('drop', (e) => {
+        e.preventDefault();
+        document.getElementById('drop-zone')?.classList.remove('ring-4', 'ring-blue-300');
+        const epubFiles = Array.from(e.dataTransfer?.files || []).filter(f => f.name.toLowerCase().endsWith('.epub'));
+        if (epubFiles.length) handleEpubFiles(epubFiles);
+      });
+    }
+
+    async function initApp() {
+      try {
+        const savedPrefs = localStorage.getItem('pustakajw_prefs');
+        if (savedPrefs) Object.assign(appState.prefs, JSON.parse(savedPrefs));
+      } catch (_) {}
+      applyReaderPrefs();
+
+      let storedBooks = await dbGetAllBooks();
+      if (!storedBooks.length && !localStorage.getItem('pustakajw_seeded')) {
+        const starter = getStarterGuideBook();
+        for (const b of starter) await dbSaveBook(b);
+        localStorage.setItem('pustakajw_seeded', '1');
+        storedBooks = starter;
+      }
+
+      appState.books = storedBooks.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+      appState.activeBookId = appState.books[0]?.id || null;
+
+      createBrowserTab('Beranda WOL & JW', '');
+      renderLibrary();
+      setupGlobalListeners();
+      refreshIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+<style>
+/* Revisi tampilan HP */
+#drop-zone{background:#2c4373;padding:1.25rem}
+#view-browser>div:first-child,#browser-source-select,#btn-render-mode,#btn-render-mode+button{display:none}
+#view-browser button{min-height:44px;font-size:14px}
+#browser-url-input{min-height:48px;font-size:16px}
+.text-\[9px\],.text-\[10px\],.text-\[11px\]{font-size:13px}
+@media (max-width:767px){
+  header nav{position:fixed;left:0;right:0;bottom:0;z-index:40;border-radius:0;background:#fff;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  header nav .nav-btn:not(#nav-split){flex:1;justify-content:center;min-height:48px}
+  main{padding-bottom:64px}
+  #toast-container{bottom:76px}
+}
+</style>
+<script>
+renderActiveBrowserTab = function () {
+  document.getElementById('browser-viewport').innerHTML =
+    '<p class="p-8 text-center text-sm text-slate-500">Ketik ayat atau topik, atau pilih pintasan. WOL akan terbuka di sini.</p>';
+};
+navigateJwTab = function (url) { if (url) launchDockedWindow(url); };
+</script>
+</body>
+</html>
