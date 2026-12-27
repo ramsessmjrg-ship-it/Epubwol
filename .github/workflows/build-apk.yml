@@ -35,12 +35,13 @@ jobs:
             namespace 'id.pustaka'
             compileSdk 34
             signingConfigs { debug { storeFile file('../../pustaka.keystore'); storePassword 'android'; keyAlias 'pustaka'; keyPassword 'android' } }
-            defaultConfig { applicationId 'id.pustaka'; minSdk 29; targetSdk 34; versionCode 8; versionName '8.0' }
+            defaultConfig { applicationId 'id.pustaka'; minSdk 29; targetSdk 34; versionCode 9; versionName '9.0' }
           }
           X
           cat > p/app/src/main/AndroidManifest.xml <<'X'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <uses-permission android:name="android.permission.INTERNET"/>
+            <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
             <application android:label="Pustaka WOL" android:icon="@drawable/ic_app" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
               <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
                 <intent-filter>
@@ -87,6 +88,11 @@ jobs:
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
             <path android:fillColor="#FFFFFF" android:pathData="M28,36C36,32 46,33 52,39V76C46,71 36,70 28,73ZM80,36C72,32 62,33 56,39V76C62,71 72,70 80,73Z"/>
             <path android:fillColor="#FBBF24" android:pathData="M64,34H72V55L68,51L64,55Z"/>
+          </vector>
+          X
+          cat > p/app/src/main/res/drawable/ic_offline.xml <<'X'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:pathData="M7,18h10a4,4 0,0 0,0.5 -8a6,6 0,0 0,-11.5 -1A4.5,4.5 0,0 0,7 18z" android:strokeColor="#000000" android:strokeWidth="1.6" android:fillColor="#00000000"/>
           </vector>
           X
           mkdir -p p/app/src/main/assets
@@ -209,8 +215,6 @@ jobs:
             const d=catatan().reverse();
             if(!d.length)kotak.appendChild(el('p','','Belum ada catatan.'));
             d.forEach(c=>kotak.appendChild(el('div','background:#fff;border-radius:8px;padding:12px;margin-top:8px;font-weight:bold',c.judul,()=>tulis(c))));
-            kotak.appendChild(el('p','font-weight:bold;margin-top:14px','☁ Tersimpan offline'));
-            offline().reverse().forEach(x=>kotak.appendChild(el('div','background:#fff;border-radius:8px;padding:12px;margin-top:8px',x.judul||x.url,()=>{kotak.dataset.mode='';tutup();location.href=x.url})));
           };
           const DAFTAR='pustaka_offline';
           const offline=()=>{try{return JSON.parse(localStorage.getItem(DAFTAR))||[]}catch(e){return[]}};
@@ -245,6 +249,11 @@ jobs:
             if(Arsip.ada(location.href))catatDaftar(true);else alert('Gagal menyimpan.');
             gambar();
           };
+          document.addEventListener('click',e=>{
+            const a=e.target.closest&&e.target.closest('a[href]');
+            if(!a||e.defaultPrevented||Arsip.online())return;
+            if(a.href.split('#')[0]!==kunci()&&Arsip.ada(a.href)){e.preventDefault();e.stopImmediatePropagation();Arsip.buka(a.href)}
+          },true);
           gambar();pasang();setInterval(()=>{pasang();gambar()},1500);
           })();
           X
@@ -278,112 +287,39 @@ jobs:
               } catch (Exception e) { throw new RuntimeException(e); }
             }
 
-            class Arsip {
+            java.io.File info(String url) { return new java.io.File(berkas(url).getPath() + ".txt"); }
+
+              boolean adaInternet() {
+                android.net.ConnectivityManager c = getSystemService(android.net.ConnectivityManager.class);
+                android.net.NetworkCapabilities n = c.getNetworkCapabilities(c.getActiveNetwork());
+                return n != null && n.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET);
+              }
+
+              void daftarOffline() {
+                java.util.List<String> judul = new java.util.ArrayList<>(), url = new java.util.ArrayList<>();
+                java.io.File[] semua = getFilesDir().listFiles((d, n) -> n.endsWith(".html.txt"));
+                if (semua != null) for (java.io.File f : semua) {
+                  try {
+                    java.util.List<String> baris = java.nio.file.Files.readAllLines(f.toPath());
+                    url.add(baris.get(0));
+                    judul.add(baris.size() > 1 ? baris.get(1) : baris.get(0));
+                  } catch (java.io.IOException e) { }
+                }
+                AlertDialog.Builder d = new AlertDialog.Builder(this).setTitle("Tersimpan offline").setNegativeButton("Tutup", null);
+                if (url.isEmpty()) d.setMessage("Belum ada. Ketuk tombol awan pada halaman saat online.");
+                else d.setItems(judul.toArray(new String[0]), (x, i) -> bukaSimpanan(web[aktif], url.get(i)));
+                d.show();
+              }
+
+              class Arsip {
                 @JavascriptInterface
                 public boolean ada(String url) { return berkas(url).exists(); }
 
                 @JavascriptInterface
-                public void hapus(String url) { berkas(url).delete(); }
+                public void hapus(String url) { berkas(url).delete(); info(url).delete(); }
 
-              @JavascriptInterface
-              public void simpan(String url, String html) {
-                if (!"wol.jw.org".equals(Uri.parse(url).getHost())) return;
-                try (java.io.FileOutputStream o = new java.io.FileOutputStream(berkas(url))) {
-                  o.write(html.getBytes("UTF-8"));
-                } catch (java.io.IOException e) { }
-              }
-            }
+                @JavascriptInterface
+                public boolean online() { return adaInternet(); }
 
-            boolean bukaSimpanan(WebView w, String url) {
-              try {
-                String html = new String(java.nio.file.Files.readAllBytes(berkas(url).toPath()), "UTF-8");
-                w.loadDataWithBaseURL(url, html, "text/html", "UTF-8", url);
-                Toast.makeText(this, "Versi tersimpan (offline)", Toast.LENGTH_SHORT).show();
-                return true;
-              } catch (java.io.IOException e) { return false; }
-            }
-
-
-            protected void onCreate(Bundle b) {
-              super.onCreate(b);
-              try (java.io.InputStream in = getAssets().open("tandai.js")) {
-                skrip = new java.util.Scanner(in, "UTF-8").useDelimiter("\\A").next();
-              } catch (java.io.IOException e) { throw new RuntimeException(e); }
-              LinearLayout root = new LinearLayout(this);
-              root.setOrientation(LinearLayout.VERTICAL);
-              root.setFitsSystemWindows(true);
-              FrameLayout isi = new FrameLayout(this);
-              LinearLayout menu = new LinearLayout(this);
-              for (int k = 0; k < 3; k++) {
-                final int n = k;
-                web[k] = new WebView(this);
-                WebSettings s = web[k].getSettings();
-                s.setJavaScriptEnabled(true);
-                s.setDomStorageEnabled(true);
-                s.setBuiltInZoomControls(true);
-                s.setDisplayZoomControls(false);
-                web[k].addJavascriptInterface(new Arsip(), "Arsip");
-                web[k].setWebChromeClient(new WebChromeClient());
-                web[k].setWebViewClient(new WebViewClient() {
-                  public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
-                    if (r.isForMainFrame()) bukaSimpanan(v, r.getUrl().toString());
-                  }
-                  public void onPageFinished(WebView v, String url) {
-                    if ("wol.jw.org".equals(Uri.parse(url).getHost())) v.evaluateJavascript(skrip, null);
-                  }
-                });
-                isi.addView(web[k]);
-                tab[k] = new Button(this, null, android.R.attr.borderlessButtonStyle);
-                tab[k].setText(nama[k]);
-                tab[k].setAllCaps(false);
-                tab[k].setOnClickListener(v -> {
-                  if (n == aktif) web[n].loadUrl(alamat[n]);
-                  else pilih(n);
-                });
-                rapikan(tab[k], new int[]{R.drawable.ic_alkitab, R.drawable.ic_pustaka, R.drawable.ic_himpun}[k]);
-                menu.addView(tab[k], new LinearLayout.LayoutParams(0, -2, 1));
-              }
-              Button daftar = new Button(this, null, android.R.attr.borderlessButtonStyle);
-              daftar.setText("Catatan");
-              daftar.setAllCaps(false);
-              daftar.setOnClickListener(v -> web[aktif].evaluateJavascript("window.pustakaDaftar&&pustakaDaftar()", null));
-              rapikan(daftar, R.drawable.ic_catatan);
-              daftar.setTextColor(0xFF64748B);
-              daftar.setCompoundDrawableTintList(daftar.getTextColors());
-              menu.addView(daftar, new LinearLayout.LayoutParams(0, -2, 1));
-              root.addView(isi, new LinearLayout.LayoutParams(-1, 0, 1));
-              root.addView(menu);
-              setContentView(root);
-              pilih(0);
-            }
-
-            void rapikan(Button t, int ikon) {
-              t.setCompoundDrawablesWithIntrinsicBounds(0, ikon, 0, 0);
-              t.setTextSize(11);
-              t.setSingleLine(true);
-              t.setMinWidth(0);
-              t.setMinimumWidth(0);
-              int p = (int) (8 * getResources().getDisplayMetrics().density);
-              t.setPadding(0, p, 0, p);
-            }
-
-            void pilih(int n) {
-              aktif = n;
-              for (int k = 0; k < 3; k++) {
-                web[k].setVisibility(k == n ? View.VISIBLE : View.INVISIBLE);
-                tab[k].setTextColor(k == n ? 0xFF2C4373 : 0xFF64748B);
-                tab[k].setTypeface(null, k == n ? 1 : 0);
-                tab[k].setCompoundDrawableTintList(tab[k].getTextColors());
-              }
-              if (web[n].getUrl() == null) web[n].loadUrl(alamat[n]);
-            }
-
-            public void onBackPressed() {
-              if (web[aktif].canGoBack()) web[aktif].goBack();
-              else super.onBackPressed();
-            }
-          }
-          X
-      - run: gradle -p p assembleDebug
-      - uses: actions/upload-artifact@v4
-        with: { name: PustakaWOL-apk, path: p/app/build/outputs/apk/debug/app-debug.apk }
+                @JavascriptInterface
+                public void buka(String url) { runOnUiThread(() -> bukaSimpanan(web
