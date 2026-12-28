@@ -55,8 +55,8 @@ jobs:
               applicationId 'id.pustaka'
               minSdk 29
               targetSdk 34
-              versionCode 29
-              versionName '29.0'
+              versionCode 30
+              versionName '30.0'
             }
           }
           EOF
@@ -537,6 +537,8 @@ jobs:
             WebView[] web = new WebView[4];
             Button[] tab = new Button[4];
             TextView statusMuat;
+            LinearLayout bilah;
+            EditText kata;
             int aktif = 0;
             Button catatanBtn;
             boolean diCatatan;
@@ -651,6 +653,11 @@ jobs:
                 web[k].setWebChromeClient(new WebChromeClient());
                 web[k].setWebViewClient(new WebViewClient() {
                   public void onPageStarted(WebView v, String url, android.graphics.Bitmap favicon) {
+                      if (n == 3) {
+                        Uri u = Uri.parse(url);
+                        if (u.isHierarchical() && u.getQueryParameter("q") != null) kata.setText(u.getQueryParameter("q"));
+                        aturBilah();
+                      }
                     if (n == aktif) statusMuat.setVisibility(View.VISIBLE);
                   }
                   public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -663,6 +670,7 @@ jobs:
                     }
                   }
                   public void onPageFinished(WebView v, String url) {
+                      if (n == 3) aturBilah();
                     if (n == aktif) statusMuat.setVisibility(View.GONE);
                     if ("wol.jw.org".equals(Uri.parse(url).getHost())) v.evaluateJavascript(skrip, null);
                   }
@@ -686,6 +694,7 @@ jobs:
               catatanBtn = daftar;
               daftar.setOnClickListener(v -> {
                 diCatatan = true;
+                aturBilah();
                 statusMuat.setVisibility(View.GONE);
                 for (int k = 0; k < 4; k++) setWarnaMenu(tab[k], false);
                 setWarnaMenu(daftar, true);
@@ -697,6 +706,24 @@ jobs:
 
               statusMuat.setLayoutParams(new FrameLayout.LayoutParams(-1, -2));
               statusMuat.bringToFront();
+              bilah = new LinearLayout(this);
+              bilah.setBackgroundColor(0xFFF4F6FA);
+              kata = new EditText(this);
+              kata.setHint("Cari topik atau ayat");
+              kata.setSingleLine(true);
+              kata.setTextSize(16);
+              kata.setTextColor(0xFF1E293B);
+              kata.setHintTextColor(0xFF80868B);
+              kata.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+              kata.setOnEditorActionListener((v, aksi, ev) -> { cariLagi(); return true; });
+              Button kirim = new Button(this);
+              kirim.setText("Cari");
+              kirim.setAllCaps(false);
+              kirim.setOnClickListener(v -> cariLagi());
+              bilah.addView(kata, new LinearLayout.LayoutParams(0, -2, 1));
+              bilah.addView(kirim, new LinearLayout.LayoutParams(-2, -2));
+              bilah.setVisibility(View.GONE);
+              root.addView(bilah);
               root.addView(isi, new LinearLayout.LayoutParams(-1, 0, 1));
               root.addView(menu);
               setContentView(root);
@@ -713,6 +740,20 @@ jobs:
               t.setPadding(0, p, 0, p);
             }
 
+            void cariLagi() {
+              String q = kata.getText().toString().trim();
+              if (q.isEmpty()) return;
+              getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(kata.getWindowToken(), 0);
+              kata.clearFocus();
+              web[3].loadUrl(alamat[3] + "?q=" + Uri.encode(q));
+            }
+            
+            void aturBilah() {
+              String u = web[3].getUrl();
+              boolean tampil = aktif == 3 && !diCatatan && u != null && u.contains("/wol/");
+              bilah.setVisibility(tampil ? View.VISIBLE : View.GONE);
+            }
+            
             void muat(int n) {
               if (n != 3) { web[n].loadUrl(alamat[n]); return; }
               String cari = alamat[3];
@@ -748,6 +789,7 @@ jobs:
               if (web[n].getUrl() == null) {
                 if (n == 3 || adaInternet() || !bukaSimpanan(web[n], alamat[n])) muat(n);
               }
+              aturBilah();
             }
 
             public void onBackPressed() {
