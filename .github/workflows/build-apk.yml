@@ -55,8 +55,8 @@ jobs:
               applicationId 'id.pustaka'
               minSdk 29
               targetSdk 34
-              versionCode 30
-              versionName '30.0'
+              versionCode 31
+              versionName '31.0'
             }
           }
           EOF
@@ -309,6 +309,20 @@ jobs:
 
           const GAYA_KEY='pustaka_gaya';
           const bacaGaya=()=>{try{return Object.assign({tema:'asli',font:'asli',ukuran:100,latar:'#f7f1e3',teks:'#34291e'},JSON.parse(localStorage.getItem(GAYA_KEY))||{})}catch(e){return{tema:'asli',font:'asli',ukuran:100,latar:'#f7f1e3',teks:'#34291e'}}};
+          function gelapkan(aktif){
+            if(!aktif){
+              document.querySelectorAll('[data-pg]').forEach(e=>{if(e.dataset.pg==='1'){e.style.removeProperty('background-color');e.style.removeProperty('color')}delete e.dataset.pg});
+              return;
+            }
+            document.querySelectorAll('#regionMain *:not([data-pg])').forEach(e=>{
+              const s=getComputedStyle(e),w=(s.backgroundColor.match(/[\d.]+/g)||[]).map(Number);
+              const terang=w.length>=3&&(w.length<4||w[3]>0.5)&&(w[0]*3+w[1]*6+w[2])/10>190;
+              e.dataset.pg=terang?'1':'0';
+              if(!terang)return;
+              if(s.display==='inline')e.style.setProperty('color','#111827','important');
+              else{e.style.setProperty('background-color','#1b2436','important');e.style.setProperty('color','#e5e7eb','important')}
+            });
+          }
           function terapkanGaya(){
             bersihkanWol();
             const g=bacaGaya();
@@ -328,6 +342,9 @@ jobs:
               mono:'#article,#article p,#article li,#article h1,#article h2,#article h3{font-family:"Courier New",ui-monospace,monospace !important}'
             };
             st.textContent=(temaCSS[g.tema]||'')+(fontMap[g.font]||'')+`#article{font-size:${g.ukuran}% !important}`;
+            const malam=g.tema==='gelap'||g.tema==='game';
+            if(malam)st.textContent+='#regionMain p,#regionMain li,#regionMain li span{color:#e5e7eb !important}';
+            gelapkan(malam);
           }
 
           const CAT='pustaka_catatan';
@@ -722,6 +739,23 @@ jobs:
               kirim.setOnClickListener(v -> cariLagi());
               bilah.addView(kata, new LinearLayout.LayoutParams(0, -2, 1));
               bilah.addView(kirim, new LinearLayout.LayoutParams(-2, -2));
+              float px = getResources().getDisplayMetrics().density;
+              android.graphics.drawable.GradientDrawable bulatKata = new android.graphics.drawable.GradientDrawable();
+              bulatKata.setColor(0xFFFFFFFF);
+              bulatKata.setCornerRadius(24 * px);
+              bulatKata.setStroke((int) px, 0xFFC6D0DF);
+              kata.setBackground(bulatKata);
+              kata.setPadding((int) (18 * px), 0, (int) (18 * px), 0);
+              kata.getLayoutParams().height = (int) (46 * px);
+              android.graphics.drawable.GradientDrawable bulatKirim = new android.graphics.drawable.GradientDrawable();
+              bulatKirim.setColor(0xFF2C4373);
+              bulatKirim.setCornerRadius(24 * px);
+              kirim.setBackground(bulatKirim);
+              kirim.setTextColor(0xFFFFFFFF);
+              kirim.setStateListAnimator(null);
+              ((LinearLayout.LayoutParams) kirim.getLayoutParams()).height = (int) (46 * px);
+              ((LinearLayout.LayoutParams) kirim.getLayoutParams()).leftMargin = (int) (8 * px);
+              bilah.setPadding((int) (10 * px), (int) (8 * px), (int) (10 * px), (int) (8 * px));
               bilah.setVisibility(View.GONE);
               root.addView(bilah);
               root.addView(isi, new LinearLayout.LayoutParams(-1, 0, 1));
