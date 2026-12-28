@@ -55,8 +55,8 @@ jobs:
               applicationId 'id.pustaka'
               minSdk 29
               targetSdk 34
-              versionCode 26
-              versionName '26.0'
+              versionCode 29
+              versionName '29.0'
             }
           }
           EOF
@@ -392,7 +392,11 @@ jobs:
             const lipat=()=>{kop.textContent='☁  Offline ('+off.length+') '+(lipatOffline?'▸':'▾');wadah.style.display=lipatOffline?'none':'block'};
             off.forEach(x=>wadah.appendChild(tbl(x.judul,()=>{tutup();Arsip.buka(x.url)},'display:block;width:100%;margin-top:8px;text-align:left')));
             lipat();
-            kotak.append(kepala,tbl('+  Catatan Baru',()=>tulis(),'width:100%;min-height:52px;'+UTAMA),judulBagian('NAVIGASI CEPAT'),nav,judulBagian('RUANG KERJA'),ruang,judulBagian('FILTER TAG'),wadahTag,kop,wadah);
+            const halIni=el('div','display:flex;gap:8px;margin-bottom:10px');
+            halIni.append(
+              tbl(Arsip.ada(location.href)?'☁✓ Hapus offline':'☁ Simpan offline',()=>{awan.click();window.pustakaDaftar()},'flex:1'),
+              tbl('Aa Tampilan',()=>panelGaya(),'flex:1'));
+            kotak.append(kepala,halIni,tbl('+  Catatan Baru',()=>tulis(),'width:100%;min-height:52px;'+UTAMA),judulBagian('NAVIGASI CEPAT'),nav,judulBagian('RUANG KERJA'),ruang,judulBagian('FILTER TAG'),wadahTag,kop,wadah);
           };
           function tampilDaftar(judul){
             layar();ingat({v:'daftar',saring,judul});
@@ -506,7 +510,8 @@ jobs:
             u.append(el('button',TOMBOL,'A−',()=>atur('ukuran',Math.max(80,g.ukuran-10))),el('span','',g.ukuran+'%'),el('button',TOMBOL,'A+',()=>atur('ukuran',Math.min(180,g.ukuran+10))),el('button',TOMBOL,'Tutup',tutup));
             kotak.appendChild(u);
           }
-          bulat('pustaka-gaya-btn',144,panelGaya).textContent='Aa';
+          bulat('pustaka-gaya-btn',144,panelGaya).style.display='none';
+          awan.style.display='none';
           gambarAwan();setInterval(gambarAwan,1500);
           terapkanGaya();pasang();setInterval(()=>{pasang();terapkanGaya()},1500);
           })();
@@ -522,17 +527,17 @@ jobs:
           import android.widget.*;
 
           public class MainActivity extends Activity {
-            final String[] nama = {"Alkitab", "Perpustakaan", "Perhimpunan"};
+            final String[] nama = {"Alkitab", "Perpustakaan", "Perhimpunan", "Cari"};
             final String[] alamat = {
               "https://wol.jw.org/id/wol/binav/r25/lp-in/nwt",
               "https://wol.jw.org/id/wol/library/r25/lp-in",
-              "https://wol.jw.org/id/wol/meetings/r25/lp-in"
+              "https://wol.jw.org/id/wol/meetings/r25/lp-in",
+              "https://wol.jw.org/id/wol/s/r25/lp-in"
             };
-            WebView[] web = new WebView[3];
-            Button[] tab = new Button[3];
+            WebView[] web = new WebView[4];
+            Button[] tab = new Button[4];
             TextView statusMuat;
             int aktif = 0;
-            Button cariBtn;
             Button catatanBtn;
             boolean diCatatan;
             String skrip = "";
@@ -633,7 +638,7 @@ jobs:
 
               LinearLayout menu = new LinearLayout(this);
               menu.setBackgroundColor(0xFFF4F6FA);
-              for (int k = 0; k < 3; k++) {
+              for (int k = 0; k < 4; k++) {
                 final int n = k;
                 web[k] = new WebView(this);
                 web[k].setBackgroundColor(0xFFFFFFFF);
@@ -667,32 +672,13 @@ jobs:
                 tab[k].setText(nama[k]);
                 tab[k].setAllCaps(false);
                 tab[k].setOnClickListener(v -> {
-                  if (n == aktif && !diCatatan) web[n].loadUrl(alamat[n]);
+                  if (n == aktif && !diCatatan) muat(n);
                   else pilih(n);
                 });
-                rapikan(tab[k], new int[]{R.drawable.ic_alkitab, R.drawable.ic_pustaka, R.drawable.ic_himpun}[k]);
+                rapikan(tab[k], new int[]{R.drawable.ic_alkitab, R.drawable.ic_pustaka, R.drawable.ic_himpun, R.drawable.ic_cari}[k]);
                 menu.addView(tab[k], new LinearLayout.LayoutParams(0, -2, 1));
               }
 
-              cariBtn = new Button(this, null, android.R.attr.borderlessButtonStyle);
-              cariBtn.setText("Cari");
-              cariBtn.setAllCaps(false);
-              cariBtn.setOnClickListener(v -> {
-                if (diCatatan) {
-                  diCatatan = false;
-                  setWarnaMenu(catatanBtn, false);
-                  web[aktif].evaluateJavascript("window.pustakaTutup&&pustakaTutup()", null);
-                }
-                web[aktif].setVisibility(View.VISIBLE);
-                statusMuat.setVisibility(View.GONE);
-                for (int k = 0; k < 3; k++) setWarnaMenu(tab[k], false);
-                setWarnaMenu(cariBtn, true);
-                web[aktif].requestFocus();
-                web[aktif].evaluateJavascript("window.pustakaCariWol&&pustakaCariWol()", null);
-              });
-              rapikan(cariBtn, R.drawable.ic_cari);
-              setWarnaMenu(cariBtn, false);
-              menu.addView(cariBtn, new LinearLayout.LayoutParams(0, -2, 1));
 
               Button daftar = new Button(this, null, android.R.attr.borderlessButtonStyle);
               daftar.setText("Catatan");
@@ -701,8 +687,7 @@ jobs:
               daftar.setOnClickListener(v -> {
                 diCatatan = true;
                 statusMuat.setVisibility(View.GONE);
-                setWarnaMenu(cariBtn, false);
-                for (int k = 0; k < 3; k++) setWarnaMenu(tab[k], false);
+                for (int k = 0; k < 4; k++) setWarnaMenu(tab[k], false);
                 setWarnaMenu(daftar, true);
                 web[aktif].evaluateJavascript("window.pustakaTutupCariWol&&pustakaTutupCariWol();window.pustakaBuka&&pustakaBuka()", null);
               });
@@ -728,20 +713,41 @@ jobs:
               t.setPadding(0, p, 0, p);
             }
 
+            void muat(int n) {
+              if (n != 3) { web[n].loadUrl(alamat[n]); return; }
+              String cari = alamat[3];
+              String chip = "";
+              for (String t : new String[]{"Doa", "Iman", "Kasih", "Keluarga", "Yohanes 3:16"})
+                chip += "<a class=chip href='" + cari + "?q=" + Uri.encode(t) + "'>" + t + "</a>";
+              String html = "<!DOCTYPE html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Cari</title>"
+                + "<style>*{box-sizing:border-box}body{margin:0;padding:16vh 20px 24px;font-family:sans-serif;background:#fff;color:#202124;text-align:center}"
+                + "h1{margin:0 0 28px;font-size:40px;font-weight:600;color:#2c4373;letter-spacing:-1px}h1 span{color:#d99a0b}"
+                + ".kotak{display:flex;align-items:center;gap:10px;height:54px;padding:0 18px;border:1px solid #dfe1e5;border-radius:27px;box-shadow:0 1px 6px #20212430}"
+                + ".kotak svg{width:20px;height:20px;flex:none;fill:none;stroke:#80868b;stroke-width:2}input{flex:1;min-width:0;border:0;outline:0;font-size:16px;background:transparent}"
+                + ".tombol{display:flex;justify-content:center;gap:10px;margin:24px 0 32px}button,.tombol a{min-height:44px;line-height:44px;padding:0 20px;border:0;border-radius:6px;background:#f1f3f4;color:#3c4043;font-size:14px;text-decoration:none}"
+                + ".chip{display:inline-block;margin:4px;padding:10px 16px;border:1px solid #dfe1e5;border-radius:20px;color:#2c4373;text-decoration:none;font-size:14px}</style>"
+                + "<h1>Pustaka <span>WOL</span></h1><form action='" + cari + "' method='get'>"
+                + "<label class=kotak><svg viewBox='0 0 24 24'><path d='M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M16 16l5 5'/></svg>"
+                + "<input type='search' name='q' placeholder='Cari topik atau ayat' required></label>"
+                + "<div class=tombol><button>Cari di WOL</button><a href='https://wol.jw.org/id/wol/h/r25/lp-in'>Ayat Harian</a></div></form>" + chip;
+              web[n].loadDataWithBaseURL("https://wol.jw.org/pustaka-cari", html, "text/html", "UTF-8", "https://wol.jw.org/pustaka-cari");
+            }
+
             void pilih(int n) {
               boolean tutupCatatan = diCatatan || n != aktif;
               diCatatan = false;
               setWarnaMenu(catatanBtn, false);
-              setWarnaMenu(cariBtn, false);
               web[aktif].evaluateJavascript("window.pustakaTutupCariWol&&pustakaTutupCariWol()", null);
               if (tutupCatatan) web[aktif].evaluateJavascript("window.pustakaTutup&&pustakaTutup()", null);
               aktif = n;
               statusMuat.setVisibility(View.GONE);
-              for (int k = 0; k < 3; k++) {
+              for (int k = 0; k < 4; k++) {
                 web[k].setVisibility(k == n ? View.VISIBLE : View.INVISIBLE);
                 setWarnaMenu(tab[k], k == n);
               }
-              if (web[n].getUrl() == null && (adaInternet() || !bukaSimpanan(web[n], alamat[n]))) web[n].loadUrl(alamat[n]);
+              if (web[n].getUrl() == null) {
+                if (n == 3 || adaInternet() || !bukaSimpanan(web[n], alamat[n])) muat(n);
+              }
             }
 
             public void onBackPressed() {
